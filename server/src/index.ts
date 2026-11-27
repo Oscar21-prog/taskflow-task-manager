@@ -6,18 +6,28 @@ import express, {
   type Request,
   type Response,
 } from 'express'
-import { Prisma, PrismaClient, TaskStatus } from '@prisma/client'
+import { ExpressAuth, getSession } from '@auth/express'
+import { Prisma, TaskStatus } from '@prisma/client'
+import bcrypt from 'bcryptjs'
 import { z } from 'zod'
+import { authConfig, prisma } from './auth.js'
 
-const prisma = new PrismaClient()
 const app = express()
 const port = Number(process.env.PORT ?? 3000)
 const clientUrl = process.env.CLIENT_URL ?? 'http://localhost:5173'
 
 app.use(cors({ origin: clientUrl, credentials: true }))
+app.set('trust proxy', true)
+
+// Mount Auth.js before the JSON body parser.
+app.use('/auth/*', ExpressAuth(authConfig))
 app.use(express.json())
 
-let demoUserId = ''
+const registerSchema = z.object({
+  name: z.string().trim().min(2).max(60),
+  email: z.string().trim().email(),
+  password: z.string().min(8).max(72),
+})
 
 const taskInputSchema = z
   .object({
@@ -52,9 +62,67 @@ app.get('/api/health', (_request, response) => {
   response.json({ status: 'ok', message: 'Task Manager API is running' })
 })
 
+app.post(
+  '/api/auth/register',
+  asyncHandler(async (request, response) => {
+    const parsed = registerSchema.safeParse(request.body)
+
+    if (!parsed.success) {
+      response.status(400).json({
+        error: 'Invalid registration data',
+        details: parsed.error.flatten(),
+      })
+      return
+    }
+
+    const { name, password } = parsed.data
+    const email = parsed.data.email.toLowerCase()
+    const passwordHash = await bcrypt.hash(password, 12)
+
+    const user = await prisma.user.create({
+      data: { name, email, passwordHash },
+      select: { id: true, name: true, email: true },
+    })
+
+    response.status(201).json({ user })
+  }),
+)
+
+async function requireUser(
+  request: Request,
+  response: Response,
+  next: NextFunction,
+) {
+  try {
+    const session =
+      response.locals.session ?? (await getSession(request, authConfig))
+    const email = session?.user?.email
+
+    if (!email) {
+      response.status(401).json({ error: 'Unauthorized' })
+      return
+    }
+
+    const user = await prisma.user.findUnique({ where: { email } })
+
+    if (!user) {
+      response.status(401).json({ error: 'Unauthorized' })
+      return
+    }
+
+    response.locals.userId = user.id
+    next()
+  } catch (error) {
+    next(error)
+  }
+}
+
+app.use('/api/items', requireUser)
+
 app.get(
   '/api/items',
   asyncHandler(async (request, response) => {
+    const userId = response.locals.userId as string
     const page = Math.max(
       1,
       Number.parseInt(String(request.query.page ?? '1'), 10) || 1,
@@ -68,7 +136,7 @@ app.get(
         ? request.query.search.trim()
         : ''
 
-    const where: Prisma.TaskWhereInput = { userId: demoUserId }
+    const where: Prisma.TaskWhereInput = { userId }
 
     if (search) {
       where.OR = [
@@ -114,8 +182,9 @@ app.get(
 app.get(
   '/api/items/:id',
   asyncHandler(async (request, response) => {
+    const userId = response.locals.userId as string
     const item = await prisma.task.findFirst({
-      where: { id: request.params.id, userId: demoUserId },
+      where: { id: request.params.id, userId },
     })
 
     if (!item) {
@@ -148,7 +217,7 @@ app.post(
         category: data.category ?? 'Personal',
         status: data.status ?? 'PENDING',
         dueDate: data.dueDate ? new Date(data.dueDate) : null,
-        userId: demoUserId,
+        userId: response.locals.userId as string,
       },
     })
 
@@ -169,8 +238,9 @@ app.patch(
       return
     }
 
+    const userId = response.locals.userId as string
     const existing = await prisma.task.findFirst({
-      where: { id: request.params.id, userId: demoUserId },
+      where: { id: request.params.id, userId },
     })
 
     if (!existing) {
@@ -178,13 +248,11 @@ app.patch(
       return
     }
 
-    const data: Prisma.TaskUpdateInput = {}
     const fields = parsed.data
+    const data: Prisma.TaskUpdateInput = {}
 
     if (fields.title !== undefined) data.title = fields.title
-    if (fields.description !== undefined) {
-      data.description = fields.description
-    }
+    if (fields.description !== undefined) data.description = fields.description
     if (fields.category !== undefined) data.category = fields.category
     if (fields.status !== undefined) data.status = fields.status
     if (fields.dueDate !== undefined) {
@@ -203,8 +271,9 @@ app.patch(
 app.delete(
   '/api/items/:id',
   asyncHandler(async (request, response) => {
+    const userId = response.locals.userId as string
     const existing = await prisma.task.findFirst({
-      where: { id: request.params.id, userId: demoUserId },
+      where: { id: request.params.id, userId },
     })
 
     if (!existing) {
@@ -227,29 +296,22 @@ const errorHandler: ErrorRequestHandler = (
   response,
   _next,
 ) => {
-  if (error instanceof Prisma.PrismaClientKnownRequestError) {
-    console.error(error.message)
-  } else {
-    console.error(error)
+  if (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2002'
+  ) {
+    response.status(409).json({ error: 'That email is already registered' })
+    return
   }
 
+  console.error(error)
   response.status(500).json({ error: 'Internal server error' })
 }
 
 app.use(errorHandler)
 
 async function startServer() {
-  const demoUser = await prisma.user.upsert({
-    where: { email: 'demo@taskflow.local' },
-    update: {},
-    create: {
-      name: 'Demo User',
-      email: 'demo@taskflow.local',
-      passwordHash: 'development-only-placeholder',
-    },
-  })
-
-  demoUserId = demoUser.id
+  await prisma.$connect()
 
   app.listen(port, () => {
     console.log(`API listening at http://localhost:${port}`)

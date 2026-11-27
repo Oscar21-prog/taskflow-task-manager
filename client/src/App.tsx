@@ -16,6 +16,7 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react'
+import AuthPage from './AuthPage'
 
 type TaskStatus = 'PENDING' | 'COMPLETED'
 
@@ -44,6 +45,7 @@ async function apiRequest<T>(
 ): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
   })
 
@@ -89,6 +91,10 @@ function App() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
+  const [authStatus, setAuthStatus] = useState<
+    'loading' | 'authenticated' | 'anonymous'
+  >('loading')
+  const [userName, setUserName] = useState('User')
 
   const remaining = useMemo(
     () => tasks.filter((task) => task.status === 'PENDING').length,
@@ -117,7 +123,36 @@ function App() {
   useEffect(() => {
     let active = true
 
+    fetch(`${API_URL}/auth/session`, { credentials: 'include' })
+      .then((response) => response.json())
+      .then((session) => {
+        if (!active) return
+
+        if (session?.user) {
+          setUserName(session.user.name ?? session.user.email ?? 'User')
+          setAuthStatus('authenticated')
+        } else {
+          setAuthStatus('anonymous')
+        }
+      })
+      .catch(() => {
+        if (active) setAuthStatus('anonymous')
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  useEffect(() => {
+    let active = true
+
     async function loadTasks() {
+      if (authStatus !== 'authenticated') {
+        setLoading(authStatus === 'loading')
+        return
+      }
+
       setLoading(true)
       setError('')
 
@@ -159,7 +194,7 @@ function App() {
     return () => {
       active = false
     }
-  }, [page, filter, query, sort, order, refreshKey])
+  }, [authStatus, page, filter, query, sort, order, refreshKey])
 
   async function addTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -235,6 +270,14 @@ function App() {
   function changeSearch(value: string) {
     setQuery(value)
     setPage(1)
+  }
+
+  if (authStatus === 'loading') {
+    return <div style={{ padding: 40 }}>Checking your session...</div>
+  }
+
+  if (authStatus === 'anonymous') {
+    return <AuthPage />
   }
 
   return (
@@ -316,8 +359,8 @@ function App() {
         <button className="profile">
           <span className="profile-avatar">O</span>
           <span className="profile-info">
-            <strong>Oscar</strong>
-            <small>Development account</small>
+            <strong>{userName}</strong>
+            <small>Taskflow account</small>
           </span>
           <ChevronDown size={16} />
         </button>
@@ -368,7 +411,7 @@ function App() {
                 {todayLabel}
               </div>
               <h1>
-                Good morning, Oscar <span>☀️</span>
+                Good morning, {userName} <span>☀️</span>
               </h1>
               <p className="welcome-subtitle">
                 One step at a time. You’ve got this today.
@@ -621,10 +664,7 @@ function App() {
               </button>
             </div>
 
-            <button
-              className="add-inline"
-              onClick={() => setShowForm(true)}
-            >
+            <button className="add-inline" onClick={() => setShowForm(true)}>
               <Plus size={17} />
               Add a task
             </button>
@@ -636,7 +676,15 @@ function App() {
               <Settings size={14} />
               Settings
             </button>
-            <button>
+            <button
+              onClick={() =>
+                window.location.assign(
+                  `${API_URL}/auth/signout?callbackUrl=${encodeURIComponent(
+                    window.location.origin,
+                  )}`,
+                )
+              }
+            >
               <LogOut size={14} />
               Sign out
             </button>
