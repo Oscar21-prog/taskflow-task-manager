@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import {
   Bell,
   CalendarDays,
@@ -17,72 +17,87 @@ import {
   Trash2,
 } from 'lucide-react'
 
+type TaskStatus = 'PENDING' | 'COMPLETED'
+
 type Task = {
-  id: number
+  id: string
   title: string
-  detail: string
+  description: string | null
   category: string
-  due: string
-  done: boolean
-  color: string
+  status: TaskStatus
+  dueDate: string | null
 }
 
-const initialTasks: Task[] = [
-  {
-    id: 1,
-    title: 'Prepare the project presentation',
-    detail: 'Review the slides and practice the presentation',
-    category: 'Studies',
-    due: 'Today',
-    done: false,
-    color: 'violet',
-  },
-  {
-    id: 2,
-    title: 'Finish the website design',
-    detail: 'Adjust the mobile layout and review the colors',
-    category: 'Project',
-    due: 'Today',
-    done: false,
-    color: 'blue',
-  },
-  {
-    id: 3,
-    title: 'Read the database chapter',
-    detail: 'Chapter 4 · Relationships and queries',
-    category: 'Studies',
-    due: 'Tomorrow',
-    done: false,
-    color: 'amber',
-  },
-  {
-    id: 4,
-    title: 'Email the instructor',
-    detail: 'Ask a question about the final submission',
-    category: 'Personal',
-    due: 'Tomorrow',
-    done: true,
-    color: 'green',
-  },
-]
+type TaskResponse = {
+  items: Task[]
+  total: number
+  page: number
+  limit: number
+}
 
-const navItems = [
-  { label: 'Home', icon: Home },
-  { label: 'My tasks', icon: Check },
-  { label: 'Calendar', icon: CalendarDays },
-  { label: 'Pending', icon: Clock3 },
-]
+const API_URL = 'http://localhost:3000'
+const PAGE_SIZE = 5
+
+async function apiRequest<T>(
+  path: string,
+  options: RequestInit = {},
+): Promise<T> {
+  const response = await fetch(`${API_URL}${path}`, {
+    ...options,
+    headers: { 'Content-Type': 'application/json' },
+  })
+
+  if (response.status === 204) return undefined as T
+
+  const body = await response.json().catch(() => ({}))
+
+  if (!response.ok) {
+    throw new Error(body.error ?? 'The request failed')
+  }
+
+  return body as T
+}
+
+function formatDueDate(value: string | null) {
+  if (!value) return 'No date'
+
+  const date = new Date(value)
+  const today = new Date()
+  const tomorrow = new Date()
+  tomorrow.setDate(today.getDate() + 1)
+
+  if (date.toDateString() === today.toDateString()) return 'Today'
+  if (date.toDateString() === tomorrow.toDateString()) return 'Tomorrow'
+
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+  })
+}
 
 function App() {
-  const [tasks, setTasks] = useState(initialTasks)
+  const [tasks, setTasks] = useState<Task[]>([])
   const [filter, setFilter] = useState('All')
   const [query, setQuery] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [title, setTitle] = useState('')
   const [mobileNav, setMobileNav] = useState(false)
+  const [page, setPage] = useState(1)
+  const [sort, setSort] = useState('createdAt')
+  const [order, setOrder] = useState('desc')
+  const [total, setTotal] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [refreshKey, setRefreshKey] = useState(0)
 
-  const remaining = tasks.filter((task) => !task.done).length
-  const completed = tasks.filter((task) => task.done).length
+  const remaining = useMemo(
+    () => tasks.filter((task) => task.status === 'PENDING').length,
+    [tasks],
+  )
+  const completed = useMemo(
+    () => tasks.filter((task) => task.status === 'COMPLETED').length,
+    [tasks],
+  )
 
   const today = new Date()
   const todayLabel = new Intl.DateTimeFormat('en-US', {
@@ -97,55 +112,129 @@ function App() {
     day: 'numeric',
   }).format(today)
 
-  const visibleTasks = useMemo(
-    () =>
-      tasks.filter((task) => {
-        const matchesFilter =
-          filter === 'All' ||
-          (filter === 'Completed' ? task.done : !task.done)
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
-        return (
-          matchesFilter &&
-          `${task.title} ${task.detail} ${task.category}`
-            .toLowerCase()
-            .includes(query.toLowerCase())
+  useEffect(() => {
+    let active = true
+
+    async function loadTasks() {
+      setLoading(true)
+      setError('')
+
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: String(PAGE_SIZE),
+        sort,
+        order,
+      })
+
+      if (query.trim()) params.set('search', query.trim())
+      if (filter === 'Pending') params.set('status', 'PENDING')
+      if (filter === 'Completed') params.set('status', 'COMPLETED')
+
+      try {
+        const result = await apiRequest<TaskResponse>(
+          `/api/items?${params.toString()}`,
         )
-      }),
-    [filter, query, tasks],
-  )
 
-  function addTask(event: FormEvent<HTMLFormElement>) {
+        if (active) {
+          setTasks(result.items)
+          setTotal(result.total)
+        }
+      } catch (requestError) {
+        if (active) {
+          setError(
+            requestError instanceof Error
+              ? requestError.message
+              : 'Could not load tasks',
+          )
+        }
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    void loadTasks()
+
+    return () => {
+      active = false
+    }
+  }, [page, filter, query, sort, order, refreshKey])
+
+  async function addTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-
     if (!title.trim()) return
 
-    setTasks((current) => [
-      {
-        id: Date.now(),
-        title: title.trim(),
-        detail: 'Added to your tasks',
-        category: 'Personal',
-        due: 'Today',
-        done: false,
-        color: 'violet',
-      },
-      ...current,
-    ])
+    setError('')
 
-    setTitle('')
-    setShowForm(false)
+    try {
+      await apiRequest<Task>('/api/items', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: title.trim(),
+          description: 'Added to your tasks',
+          category: 'Personal',
+        }),
+      })
+
+      setTitle('')
+      setShowForm(false)
+      setPage(1)
+      setRefreshKey((current) => current + 1)
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Could not add task',
+      )
+    }
   }
 
-  function toggleTask(id: number) {
-    setTasks((current) =>
-      current.map((task) =>
-        task.id === id ? { ...task, done: !task.done } : task,
-      ),
-    )
+  async function toggleTask(task: Task) {
+    setError('')
+
+    try {
+      await apiRequest<Task>(`/api/items/${task.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          status: task.status === 'COMPLETED' ? 'PENDING' : 'COMPLETED',
+        }),
+      })
+
+      setRefreshKey((current) => current + 1)
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Could not update task',
+      )
+    }
   }
 
-  function deleteTask(id: number) {
-    setTasks((current) => current.filter((task) => task.id !== id))
+  async function deleteTask(id: string) {
+    setError('')
+
+    try {
+      await apiRequest<void>(`/api/items/${id}`, { method: 'DELETE' })
+      if (tasks.length === 1 && page > 1) setPage((current) => current - 1)
+      setRefreshKey((current) => current + 1)
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Could not delete task',
+      )
+    }
+  }
+
+  function changeFilter(value: string) {
+    setFilter(value)
+    setPage(1)
+  }
+
+  function changeSearch(value: string) {
+    setQuery(value)
+    setPage(1)
   }
 
   return (
@@ -169,7 +258,12 @@ function App() {
 
         <div className="nav-label">MENU</div>
         <nav className="main-nav">
-          {navItems.map(({ label, icon: Icon }, index) => (
+          {[
+            { label: 'Home', icon: Home },
+            { label: 'My tasks', icon: Check },
+            { label: 'Calendar', icon: CalendarDays },
+            { label: 'Pending', icon: Clock3 },
+          ].map(({ label, icon: Icon }, index) => (
             <button
               key={label}
               className={`nav-item ${index === 0 ? 'active' : ''}`}
@@ -216,16 +310,14 @@ function App() {
           <div className="upgrade-progress">
             <span />
           </div>
-          <small>
-            {completed} of {tasks.length} tasks completed
-          </small>
+          <small>{completed} tasks completed on this page</small>
         </div>
 
         <button className="profile">
           <span className="profile-avatar">O</span>
           <span className="profile-info">
             <strong>Oscar</strong>
-            <small>Free plan</small>
+            <small>Development account</small>
           </span>
           <ChevronDown size={16} />
         </button>
@@ -301,10 +393,10 @@ function App() {
                 <span>Pending tasks</span>
                 <strong>
                   {remaining}
-                  <small> tasks</small>
+                  <small> on this page</small>
                 </strong>
               </div>
-              <span className="summary-note">for today</span>
+              <span className="summary-note">across all pages: {total}</span>
               <div className="summary-decoration">✳</div>
             </article>
 
@@ -316,7 +408,7 @@ function App() {
                 <span>Completed</span>
                 <strong>
                   {completed}
-                  <small> tasks</small>
+                  <small> on this page</small>
                 </strong>
               </div>
               <span className="mini-chart">
@@ -345,9 +437,9 @@ function App() {
           <section className="task-panel">
             <div className="panel-heading">
               <div>
-                <h2>Your day</h2>
+                <h2>Your tasks</h2>
                 <p>
-                  You have <strong>{remaining} tasks</strong> left to complete
+                  Showing <strong>{tasks.length} tasks</strong> of {total}
                 </p>
               </div>
               <button className="date-picker">
@@ -386,10 +478,10 @@ function App() {
                   <button
                     key={item}
                     className={filter === item ? 'selected' : ''}
-                    onClick={() => setFilter(item)}
+                    onClick={() => changeFilter(item)}
                   >
                     {item}
-                    {item === 'All' && <span>{tasks.length}</span>}
+                    {item === 'All' && <span>{total}</span>}
                   </button>
                 ))}
               </div>
@@ -399,59 +491,91 @@ function App() {
                   <Search size={16} />
                   <input
                     value={query}
-                    onChange={(event) => setQuery(event.target.value)}
+                    onChange={(event) => changeSearch(event.target.value)}
                     placeholder="Search tasks..."
                   />
                 </label>
+
+                <select
+                  aria-label="Sort tasks"
+                  value={sort}
+                  onChange={(event) => setSort(event.target.value)}
+                >
+                  <option value="createdAt">Newest</option>
+                  <option value="updatedAt">Recently updated</option>
+                  <option value="title">Title</option>
+                </select>
+
                 <button
                   className="icon-button filter-button"
-                  aria-label="Filters"
+                  aria-label="Change sort direction"
+                  onClick={() =>
+                    setOrder((current) => (current === 'asc' ? 'desc' : 'asc'))
+                  }
                 >
                   <SlidersHorizontal size={17} />
                 </button>
               </div>
             </div>
 
+            {error && (
+              <p role="alert" style={{ color: '#b42318', fontSize: 12 }}>
+                {error}
+              </p>
+            )}
+
             <div className="task-list">
-              {visibleTasks.length ? (
-                visibleTasks.map((task) => (
+              {loading ? (
+                <div className="empty-state">
+                  <strong>Loading tasks...</strong>
+                </div>
+              ) : tasks.length ? (
+                tasks.map((task) => (
                   <article
-                    className={`task-row ${task.done ? 'task-done' : ''}`}
+                    className={`task-row ${
+                      task.status === 'COMPLETED' ? 'task-done' : ''
+                    }`}
                     key={task.id}
                   >
                     <button
-                      className={`check-circle ${task.done ? 'checked' : ''}`}
+                      className={`check-circle ${
+                        task.status === 'COMPLETED' ? 'checked' : ''
+                      }`}
                       aria-label={
-                        task.done ? 'Mark as pending' : 'Complete task'
+                        task.status === 'COMPLETED'
+                          ? 'Mark as pending'
+                          : 'Complete task'
                       }
-                      onClick={() => toggleTask(task.id)}
+                      onClick={() => void toggleTask(task)}
                     >
-                      {task.done && <Check size={13} strokeWidth={3} />}
+                      {task.status === 'COMPLETED' && (
+                        <Check size={13} strokeWidth={3} />
+                      )}
                     </button>
 
                     <div className="task-copy">
                       <strong>{task.title}</strong>
-                      <span>{task.detail}</span>
+                      <span>{task.description ?? 'No description'}</span>
                     </div>
 
-                    <span className={`category-pill ${task.color}`}>
+                    <span className="category-pill violet">
                       <i />
                       {task.category}
                     </span>
 
                     <span
                       className={`due-label ${
-                        task.due === 'Today' ? 'due-today' : ''
+                        task.dueDate ? 'due-today' : ''
                       }`}
                     >
                       <Clock3 size={14} />
-                      {task.due}
+                      {formatDueDate(task.dueDate)}
                     </span>
 
                     <button
                       className="delete-task"
                       aria-label="Delete task"
-                      onClick={() => deleteTask(task.id)}
+                      onClick={() => void deleteTask(task.id)}
                     >
                       <Trash2 size={16} />
                     </button>
@@ -460,12 +584,41 @@ function App() {
               ) : (
                 <div className="empty-state">
                   <span>✨</span>
-                  <strong>You’re all caught up!</strong>
-                  <p>
-                    No matching tasks. Enjoy the moment or add a new one.
-                  </p>
+                  <strong>No tasks found</strong>
+                  <p>Add a task or change your search and filters.</p>
                 </div>
               )}
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: '10px 0',
+                fontSize: 11,
+                color: '#777588',
+              }}
+            >
+              <button
+                className="cancel-button"
+                disabled={page <= 1}
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+              >
+                Previous
+              </button>
+              <span>
+                Page {page} of {pageCount}
+              </span>
+              <button
+                className="cancel-button"
+                disabled={page >= pageCount}
+                onClick={() =>
+                  setPage((current) => Math.min(pageCount, current + 1))
+                }
+              >
+                Next
+              </button>
             </div>
 
             <button

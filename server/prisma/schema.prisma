@@ -21,6 +21,7 @@ model Task {
   id          String     @id @default(cuid())
   title       String
   description String?
+  category    String     @default("Personal")
   status      TaskStatus @default(PENDING)
   dueDate     DateTime?
   userId      String
