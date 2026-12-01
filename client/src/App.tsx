@@ -1,17 +1,15 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import {
-  Bell,
+  
   CalendarDays,
   Check,
   ChevronDown,
-  CircleHelp,
   Clock3,
   Home,
   LogOut,
   Menu,
   Plus,
   Search,
-  Settings,
   SlidersHorizontal,
   Sparkles,
   Trash2,
@@ -115,10 +113,7 @@ const [dueDate, setDueDate] = useState('')
   })
     .format(today)
     .toUpperCase()
-  const shortDate = new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-  }).format(today)
+  
 
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
@@ -381,16 +376,7 @@ const [dueDate, setDueDate] = useState('')
           </div>
 
           <div className="topbar-actions">
-            <button className="icon-button" aria-label="Help">
-              <CircleHelp size={19} />
-            </button>
-            <button
-              className="icon-button notification"
-              aria-label="Notifications"
-            >
-              <Bell size={19} />
-              <i />
-            </button>
+            
             <span className="top-avatar">O</span>
           </div>
         </header>
@@ -479,7 +465,6 @@ const [dueDate, setDueDate] = useState('')
               </div>
               <button className="date-picker">
                 <CalendarDays size={16} />
-                {shortDate}
                 <ChevronDown size={14} />
               </button>
             </div>
@@ -701,10 +686,7 @@ const [dueDate, setDueDate] = useState('')
 
           <footer className="page-footer">
             <span>Made with care to help you organize your days.</span>
-            <button>
-              <Settings size={14} />
-              Settings
-            </button>
+            
             <button
               onClick={() =>
                 window.location.assign(
