@@ -311,46 +311,28 @@ const [dueDate, setDueDate] = useState('')
 
         <div className="nav-label">MENU</div>
         <nav className="main-nav">
-          {[
-            { label: 'Home', icon: Home },
-            { label: 'My tasks', icon: Check },
-            { label: 'Calendar', icon: CalendarDays },
-            { label: 'Pending', icon: Clock3 },
-          ].map(({ label, icon: Icon }, index) => (
-            <button
-              key={label}
-              className={`nav-item ${index === 0 ? 'active' : ''}`}
-            >
-              <Icon size={18} />
-              <span>{label}</span>
-              {label === 'Pending' && (
-                <span className="nav-count">{remaining}</span>
-              )}
-            </button>
-          ))}
-        </nav>
+  {[
+    { label: 'Home', filter: 'All', icon: Home },
+    { label: 'Pending', filter: 'Pending', icon: Clock3 },
+  ].map(({ label, filter: targetFilter, icon: Icon }) => (
+    <button
+      key={label}
+      className={`nav-item ${filter === targetFilter ? 'active' : ''}`}
+      onClick={() => {
+        changeFilter(targetFilter)
+        setMobileNav(false)
+      }}
+    >
+      <Icon size={18} />
+      <span>{label}</span>
+      {label === 'Pending' && (
+        <span className="nav-count">{remaining}</span>
+      )}
+    </button>
+  ))}
+</nav>
 
         <div className="sidebar-divider" />
-
-        <div className="nav-label">
-          YOUR LISTS
-          <button className="tiny-plus" aria-label="Add list">
-            <Plus size={15} />
-          </button>
-        </div>
-
-        <button className="list-item">
-          <i className="list-dot dot-violet" />
-          Studies
-        </button>
-        <button className="list-item">
-          <i className="list-dot dot-blue" />
-          Project
-        </button>
-        <button className="list-item">
-          <i className="list-dot dot-amber" />
-          Personal
-        </button>
 
         <div className="sidebar-spacer" />
 
