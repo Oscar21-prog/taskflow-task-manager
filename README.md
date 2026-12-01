@@ -155,6 +155,23 @@ Base URL: `http://localhost:3000`
 | PATCH  | `/api/items/:id`     | Required       | `200` with the updated task                |
 | DELETE | `/api/items/:id`     | Required       | `204` with no response body                |
 
+### Task request bodies
+
+`POST /api/items` accepts:
+
+```json
+{
+  "title": "Prepare the project presentation",
+  "description": "Review the slides",
+  "category": "Studies",
+  "status": "PENDING",
+  "dueDate": "2026-12-01T00:00:00.000Z"
+}
+```
+The `title` field is required and must contain 1–120 characters. `description` is optional, can be `null`, and is limited to 1,000 characters. `category` is optional, defaults to `Personal`, and is limited to 40 characters. `status` is optional and accepts `PENDING` or `COMPLETED`. `dueDate` is optional, can be `null`, and must be a valid date.
+
+`PATCH /api/items/:id` accepts one or more of the same fields. Unknown fields and empty update bodies are rejected with `400 Bad Request`.
+
 ### Errors
 
 Task routes only access tasks owned by the signed-in user.
