@@ -1,7 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import AuthPage from './AuthPage'
-
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 type Task = {
   id: string
   title: string
@@ -126,8 +124,9 @@ export default function TaskPage() {
     }
   }
 
-  if (authStatus === 'anonymous') return <AuthPage />
-
+if (authStatus === 'anonymous') {
+  return <Navigate to="/login" replace />
+}
   if (loading) {
     return <main style={pageStyle}><p>Loading task...</p></main>
   }

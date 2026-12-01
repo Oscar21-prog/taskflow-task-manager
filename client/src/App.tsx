@@ -16,9 +16,7 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react'
-import AuthPage from './AuthPage'
-import { Link } from 'react-router-dom'
-
+import { Link, Navigate } from 'react-router-dom'
 type TaskStatus = 'PENDING' | 'COMPLETED'
 
 type Task = {
@@ -289,8 +287,8 @@ const [dueDate, setDueDate] = useState('')
   }
 
   if (authStatus === 'anonymous') {
-    return <AuthPage />
-  }
+  return <Navigate to="/login" replace />
+}
 
   return (
     <div className="app-shell">
