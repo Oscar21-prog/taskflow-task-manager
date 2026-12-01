@@ -297,14 +297,7 @@ const [dueDate, setDueDate] = useState('')
           </span>
         </a>
 
-        <div className="workspace-label">WORKSPACE</div>
-        <button className="workspace-switch">
-          <span className="workspace-avatar">O</span>
-          <span className="workspace-name">My workspace</span>
-          <ChevronDown size={15} />
-        </button>
-
-        <div className="nav-label">MENU</div>
+        
         <nav className="main-nav">
   {[
     { label: 'Home', filter: 'All', icon: Home },
@@ -457,17 +450,13 @@ const [dueDate, setDueDate] = useState('')
 
           <section className="task-panel">
             <div className="panel-heading">
-              <div>
-                <h2>Your tasks</h2>
-                <p>
-                  Showing <strong>{tasks.length} tasks</strong> of {total}
-                </p>
-              </div>
-              <button className="date-picker">
-                <CalendarDays size={16} />
-                <ChevronDown size={14} />
-              </button>
-            </div>
+  <div>
+    <h2>Your tasks</h2>
+    <p>
+      Showing <strong>{tasks.length} tasks</strong> of {total}
+    </p>
+  </div>
+</div>
 
             {showForm && (
   <form className="task-form" onSubmit={addTask}>
