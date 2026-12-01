@@ -117,6 +117,12 @@ const [dueDate, setDueDate] = useState('')
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   useEffect(() => {
+  if (page > pageCount) {
+    setPage(pageCount)
+  }
+}, [page, pageCount])
+
+  useEffect(() => {
     let active = true
 
     fetch(`${API_URL}/auth/session`, { credentials: 'include' })
