@@ -11,7 +11,7 @@ Taskflow is a full-stack task manager. Users can register with an email and pass
 - Session-protected task routes with per-user ownership
 - Responsive React interface with task creation, completion, deletion, search, status filters, sorting, and pagination
 
-> The current interface does not provide a dedicated task detail page or a form to edit task fields. Those operations are available through the API.
+> The interface includes a task list, task detail pages, and a form to create and edit tasks.
 
 ## Tech stack
 
@@ -131,6 +131,14 @@ Compile the server and create the production frontend bundle:
 ```bash
 npm run build
 ```
+## Frontend routes
+
+| Route | Page |
+| --- | --- |
+| `/` | Task list and task creation form |
+| `/login` | Registration and sign-in entry point |
+| `/tasks/:id` | Task details |
+| `/tasks/:id/edit` | Edit task form |
 
 ## API
 
