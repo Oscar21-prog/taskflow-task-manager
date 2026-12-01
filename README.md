@@ -1,36 +1,51 @@
 # Taskflow — Task Manager
 
-Taskflow is a full-stack task management application. Users can create an account, sign in, and manage their own tasks.
+Taskflow is a full-stack task manager. Users can register with an email and password, sign in, and manage tasks that belong to their account.
 
 ## Features
 
-- User registration and sign-in with email and password
-- Password hashing with bcrypt
-- Create, view, update, complete, and delete tasks
-- Search, status filtering, sorting, and pagination
-- Per-user task access: users can only see and modify their own tasks
-- Responsive React interface
+- Account registration and sign-in with Auth.js Credentials
+- Password hashing with bcryptjs
+- Create, list, view, update, complete, and delete tasks through the API
+- Search task titles and descriptions, filter by status, sort, and paginate task results
+- Session-protected task routes with per-user ownership
+- Responsive React interface with task creation, completion, deletion, search, status filters, sorting, and pagination
 
-## Tech Stack
+> The current interface does not provide a dedicated task detail page or a form to edit task fields. Those operations are available through the API.
 
-| Layer      | Technologies                  |
-| ---------- | ----------------------------- |
-| Frontend   | React, Vite, TypeScript       |
-| Backend    | Node.js, Express              |
-| Database   | PostgreSQL, Prisma            |
-| Auth       | Auth.js (Credentials), bcrypt |
-| Validation | Zod                           |
+## Tech stack
 
-## Project Structure
+| Layer          | Technologies                                        |
+| -------------- | --------------------------------------------------- |
+| Frontend       | React, Vite, TypeScript                             |
+| Backend        | Node.js, Express, TypeScript                        |
+| Database       | PostgreSQL with Prisma ORM                          |
+| Authentication | Auth.js for Express, Credentials provider, bcryptjs |
+| Validation     | Zod                                                 |
+
+## Project structure
 
 ```text
 .
-├── client/              # React + Vite frontend
-├── server/              # Express API
-│   └── prisma/
-│       └── schema.prisma
+├── client/
+│   ├── index.html
+│   ├── package.json
+│   └── src/
+│       ├── App.tsx
+│       ├── AuthPage.tsx
+│       ├── main.tsx
+│       └── styles.css
+├── server/
+│   ├── prisma/
+│   │   ├── migrations/
+│   │   └── schema.prisma
+│   ├── src/
+│   │   ├── auth.ts
+│   │   └── index.ts
+│   └── package.json
 ├── .env.example
-└── package.json         # Root scripts (runs client and server together)
+├── .gitignore
+└── package.json
 ```
 
 ## Requirements
@@ -38,83 +53,124 @@ Taskflow is a full-stack task management application. Users can create an accoun
 - Node.js and npm
 - PostgreSQL
 
-> Minimum supported versions have not been verified yet.
+## Setup on Ubuntu or WSL
 
-## Setup
+Run these commands from the project root. PostgreSQL must be running first.
 
-1. Install dependencies from the project root:
+1. **Create a local PostgreSQL role and database.** Replace the example password with a private local password. Prisma Migrate needs the role to be allowed to create a shadow database during development.
+
+   Open the PostgreSQL shell:
+
+   ```bash
+   sudo -u postgres psql
+   ```
+
+   At the `postgres=#` prompt, run:
+
+   ```sql
+   CREATE ROLE taskflow_user WITH LOGIN PASSWORD 'choose-a-local-password' CREATEDB;
+   CREATE DATABASE task_manager OWNER taskflow_user;
+   \q
+   ```
+
+2. **Install project dependencies:**
 
    ```bash
    npm install
    ```
 
-2. Create your environment file:
+3. **Create the environment file and edit it:**
 
    ```bash
    cp .env.example .env
    ```
 
-3. Fill in the variables in `.env` (see the Environment Variables section below).
-
-4. Apply the database migrations (this also generates Prisma Client):
+   Set `DATABASE_URL` to use the role, password, database, and local PostgreSQL port. Set `AUTH_SECRET` to a private random value. For example, generate one with:
 
    ```bash
+   openssl rand -base64 32
+   ```
+
+   Keep `.env` private; it is ignored by Git.
+
+4. **Generate Prisma Client and apply the checked-in migrations:**
+
+   ```bash
+   npx prisma generate --schema server/prisma/schema.prisma
    npx prisma migrate dev --schema server/prisma/schema.prisma
    ```
 
-5. Start the client and API:
+5. **Start the API and frontend together:**
 
    ```bash
    npm run dev
    ```
+
+   The server's development script sets `NODE_OPTIONS=--experimental-global-webcrypto` for Ubuntu/WSL environments that need the Web Crypto global.
 
 Once running:
 
 - Frontend: http://localhost:5173
 - API: http://localhost:3000
 
-## Environment Variables
+## Environment variables
 
-All variables live in `.env` at the project root. Use `.env.example` as a template. **Never commit `.env`.**
+All variables are read from `.env` in the project root. `.env.example` contains example values only.
 
-| Variable       | Required | Description                                                                                   |
-| -------------- | -------- | --------------------------------------------------------------------------------------------- |
-| `DATABASE_URL` | Yes      | PostgreSQL connection string, e.g. `postgresql://user:password@localhost:5432/taskflow`        |
-| `AUTH_SECRET`  | Yes      | Random secret used by Auth.js to sign sessions. Generate one with `openssl rand -base64 32`.  |
+| Variable       | Required | Purpose                                                              |
+| -------------- | -------- | -------------------------------------------------------------------- |
+| `DATABASE_URL` | Yes      | PostgreSQL connection string, including database name and schema     |
+| `AUTH_SECRET`  | Yes      | Secret used by Auth.js to sign session tokens                        |
+| `CLIENT_URL`   | No       | Allowed frontend origin for CORS; defaults to `http://localhost:5173` |
+| `PORT`         | No       | API port; defaults to `3000`                                         |
+
+## Build
+
+Compile the server and create the production frontend bundle:
+
+```bash
+npm run build
+```
 
 ## API
 
 Base URL: `http://localhost:3000`
 
-### Authentication
+| Method | Endpoint             | Authentication | Success response                           |
+| ------ | -------------------- | -------------- | ------------------------------------------ |
+| GET    | `/api/health`        | No             | `200` with API status                      |
+| POST   | `/api/auth/register` | No             | `201` with the new user's public fields    |
+| —      | `/auth/*`            | No             | Auth.js sign-in, sign-out, and session flows |
+| GET    | `/api/items`         | Required       | `200` with `{ items, total, page, limit }` |
+| GET    | `/api/items/:id`     | Required       | `200` with the task                        |
+| POST   | `/api/items`         | Required       | `201` with the created task                |
+| PATCH  | `/api/items/:id`     | Required       | `200` with the updated task                |
+| DELETE | `/api/items/:id`     | Required       | `204` with no response body                |
 
-| Method | Endpoint             | Description                                     |
-| ------ | -------------------- | ----------------------------------------------- |
-| POST   | `/api/auth/register` | Create an account                               |
-| —      | `/auth/*`            | Auth.js sign-in, sign-out, and session endpoints |
+### Errors
 
-### Tasks
+Task routes only access tasks owned by the signed-in user.
 
-All task endpoints require a valid session. Requests without one return `401 Unauthorized`. Requests for a task that does not exist or belongs to another user return `404 Not Found`.
+| Status | When                                                   |
+| ------ | ------------------------------------------------------ |
+| `400`  | Invalid registration or task request body              |
+| `401`  | Request without a valid session                        |
+| `404`  | Task is missing or belongs to another user             |
+| `409`  | Registering an email that already exists               |
+| `500`  | Unexpected server error                                |
 
-| Method | Endpoint         | Description                          |
-| ------ | ---------------- | ------------------------------------ |
-| GET    | `/api/items`     | List the signed-in user's tasks      |
-| GET    | `/api/items/:id` | Get a single task                    |
-| POST   | `/api/items`     | Create a task                        |
-| PATCH  | `/api/items/:id` | Update a task (including completing it) |
-| DELETE | `/api/items/:id` | Delete a task                        |
+### List query parameters
 
-#### Query parameters for `GET /api/items`
+`GET /api/items` supports:
 
-| Parameter | Type   | Default     | Description                                          |
-| --------- | ------ | ----------- | ---------------------------------------------------- |
-| `search`  | string | —           | Search text matched against task title and description |
-| `status`  | string | —           | Filter by status: `PENDING` or `COMPLETED`           |
-| `sort`    | string | `createdAt` | Field to sort by                                     |
-| `order`   | string | `desc`      | Sort direction: `asc` or `desc`                      |
-| `page`    | number | `1`         | Page number                                          |
-| `limit`   | number | `20`        | Tasks per page                                       |
+| Parameter | Default          | Behavior                                                         |
+| --------- | ---------------- | ---------------------------------------------------------------- |
+| `search`  | Empty            | Case-insensitive match against title and description             |
+| `status`  | No status filter | `PENDING` or `COMPLETED`; other values are ignored               |
+| `sort`    | `createdAt`      | `createdAt`, `updatedAt`, `title`, or `dueDate`; unknown values use `createdAt` |
+| `order`   | `desc`           | `asc` or `desc`; values other than `asc` use `desc`              |
+| `page`    | `1`              | Page number; values below 1 are clamped to 1                     |
+| `limit`   | `20`             | Results per page, clamped between 1 and 50                       |
 
 Example:
 
@@ -122,4 +178,10 @@ Example:
 GET /api/items?search=report&status=PENDING&sort=createdAt&order=desc&page=1&limit=20
 ```
 
-Invalid request bodies are rejected by Zod with `400 Bad Request`.
+## Manual verification
+
+1. Register an account and sign in.
+2. Create a task, mark it complete, and delete it.
+3. Search for a task, switch between pending and completed filters, change sorting, and use the page controls.
+4. Sign out, create or sign in with a second account, and confirm it cannot see the first account's tasks.
+5. Open http://localhost:3000/api/health and confirm the API returns a status response.

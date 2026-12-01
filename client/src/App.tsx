@@ -17,6 +17,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import AuthPage from './AuthPage'
+import { Link } from 'react-router-dom'
 
 type TaskStatus = 'PENDING' | 'COMPLETED'
 
@@ -83,6 +84,9 @@ function App() {
   const [query, setQuery] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+const [category, setCategory] = useState('Personal')
+const [dueDate, setDueDate] = useState('')
   const [mobileNav, setMobileNav] = useState(false)
   const [page, setPage] = useState(1)
   const [sort, setSort] = useState('createdAt')
@@ -197,33 +201,40 @@ function App() {
   }, [authStatus, page, filter, query, sort, order, refreshKey])
 
   async function addTask(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!title.trim()) return
+  event.preventDefault()
+  setError('')
 
-    setError('')
-
-    try {
-      await apiRequest<Task>('/api/items', {
-        method: 'POST',
-        body: JSON.stringify({
-          title: title.trim(),
-          description: 'Added to your tasks',
-          category: 'Personal',
-        }),
-      })
-
-      setTitle('')
-      setShowForm(false)
-      setPage(1)
-      setRefreshKey((current) => current + 1)
-    } catch (requestError) {
-      setError(
-        requestError instanceof Error
-          ? requestError.message
-          : 'Could not add task',
-      )
-    }
+  if (!title.trim()) {
+    setError('Enter a task title.')
+    return
   }
+
+  try {
+    await apiRequest<Task>('/api/items', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: title.trim(),
+        description: description.trim() || null,
+        category: category.trim() || 'Personal',
+        dueDate: dueDate || null,
+      }),
+    })
+
+    setTitle('')
+    setDescription('')
+    setCategory('Personal')
+    setDueDate('')
+    setShowForm(false)
+    setPage(1)
+    setRefreshKey((current) => current + 1)
+  } catch (requestError) {
+    setError(
+      requestError instanceof Error
+        ? requestError.message
+        : 'Could not add task',
+    )
+  }
+}
 
   async function toggleTask(task: Task) {
     setError('')
@@ -247,6 +258,7 @@ function App() {
   }
 
   async function deleteTask(id: string) {
+      if (!window.confirm('Are you sure you want to delete this task?')) return
     setError('')
 
     try {
@@ -493,27 +505,57 @@ function App() {
             </div>
 
             {showForm && (
-              <form className="task-form" onSubmit={addTask}>
-                <input
-                  autoFocus
-                  value={title}
-                  onChange={(event) => setTitle(event.target.value)}
-                  placeholder="What do you need to do?"
-                  aria-label="Task title"
-                />
-                <button className="primary-button" type="submit">
-                  <Plus size={17} />
-                  Add
-                </button>
-                <button
-                  className="cancel-button"
-                  type="button"
-                  onClick={() => setShowForm(false)}
-                >
-                  Cancel
-                </button>
-              </form>
-            )}
+  <form className="task-form" onSubmit={addTask}>
+    <input
+      autoFocus
+      required
+      maxLength={120}
+      value={title}
+      onChange={(event) => setTitle(event.target.value)}
+      placeholder="Task title"
+      aria-label="Task title"
+    />
+
+    <textarea
+      maxLength={1000}
+      value={description}
+      onChange={(event) => setDescription(event.target.value)}
+      placeholder="Description (optional)"
+      aria-label="Task description"
+    />
+
+    <input
+      maxLength={40}
+      value={category}
+      onChange={(event) => setCategory(event.target.value)}
+      placeholder="Category"
+      aria-label="Task category"
+    />
+
+    <label className="task-date-field">
+      Due date
+      <input
+        type="date"
+        value={dueDate}
+        onChange={(event) => setDueDate(event.target.value)}
+        aria-label="Due date"
+      />
+    </label>
+
+    <button className="primary-button" type="submit">
+      <Plus size={17} />
+      Add
+    </button>
+
+    <button
+      className="cancel-button"
+      type="button"
+      onClick={() => setShowForm(false)}
+    >
+      Cancel
+    </button>
+  </form>
+)}
 
             <div className="task-toolbar">
               <div className="filter-tabs">
@@ -597,7 +639,12 @@ function App() {
                     </button>
 
                     <div className="task-copy">
-                      <strong>{task.title}</strong>
+                      <Link
+  to={`/tasks/${task.id}`}
+  style={{ color: 'inherit', textDecoration: 'none' }}
+>
+  {task.title}
+</Link>
                       <span>{task.description ?? 'No description'}</span>
                     </div>
 

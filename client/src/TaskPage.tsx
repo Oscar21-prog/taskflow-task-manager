@@ -1,0 +1,233 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import AuthPage from './AuthPage'
+
+type Task = {
+  id: string
+  title: string
+  description: string | null
+  category: string
+  status: 'PENDING' | 'COMPLETED'
+  dueDate: string | null
+}
+
+const API_URL = 'http://localhost:3000'
+
+export default function TaskPage() {
+  const { id } = useParams()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const isEditing = location.pathname.endsWith('/edit')
+
+  const [task, setTask] = useState<Task | null>(null)
+  const [authStatus, setAuthStatus] = useState<'loading' | 'authenticated' | 'anonymous'>('loading')
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [category, setCategory] = useState('')
+  const [status, setStatus] = useState<Task['status']>('PENDING')
+  const [dueDate, setDueDate] = useState('')
+
+  useEffect(() => {
+    let active = true
+
+    async function loadTask() {
+      try {
+        const sessionResponse = await fetch(`${API_URL}/auth/session`, {
+          credentials: 'include',
+        })
+        const session = await sessionResponse.json()
+
+        if (!active) return
+
+        if (!session?.user) {
+          setAuthStatus('anonymous')
+          setLoading(false)
+          return
+        }
+
+        setAuthStatus('authenticated')
+
+        if (!id) throw new Error('Task ID is missing')
+
+        const response = await fetch(`${API_URL}/api/items/${id}`, {
+          credentials: 'include',
+        })
+        const result = await response.json()
+
+        if (!response.ok) {
+          throw new Error(result.error ?? 'Could not load task')
+        }
+
+        if (!active) return
+
+        const loadedTask = result as Task
+        setTask(loadedTask)
+        setTitle(loadedTask.title)
+        setDescription(loadedTask.description ?? '')
+        setCategory(loadedTask.category)
+        setStatus(loadedTask.status)
+        setDueDate(loadedTask.dueDate ? loadedTask.dueDate.slice(0, 10) : '')
+      } catch (requestError) {
+        if (active) {
+          setError(requestError instanceof Error ? requestError.message : 'Could not load task')
+        }
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    void loadTask()
+
+    return () => {
+      active = false
+    }
+  }, [id])
+
+  async function saveTask(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError('')
+
+    if (!title.trim()) {
+      setError('Enter a task title.')
+      return
+    }
+
+    setSaving(true)
+
+    try {
+      const response = await fetch(`${API_URL}/api/items/${id}`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: title.trim(),
+          description: description.trim() || null,
+          category: category.trim(),
+          status,
+          dueDate: dueDate || null,
+        }),
+      })
+      const result = await response.json()
+
+      if (!response.ok) {
+        throw new Error(result.error ?? 'Could not save task')
+      }
+
+      setTask(result as Task)
+      navigate(`/tasks/${id}`)
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Could not save task')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (authStatus === 'anonymous') return <AuthPage />
+
+  if (loading) {
+    return <main style={pageStyle}><p>Loading task...</p></main>
+  }
+
+  if (!task) {
+    return (
+      <main style={pageStyle}>
+        <p role="alert">{error || 'Task not found.'}</p>
+        <Link to="/">Back to tasks</Link>
+      </main>
+    )
+  }
+
+  return (
+    <main style={pageStyle}>
+      <section style={cardStyle}>
+        <Link to="/">← Back to tasks</Link>
+
+        {isEditing ? (
+          <>
+            <h1>Edit task</h1>
+            {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
+
+            <form onSubmit={saveTask} style={{ display: 'grid', gap: 14 }}>
+              <label style={labelStyle}>
+                Title
+                <input required maxLength={120} value={title} onChange={(event) => setTitle(event.target.value)} style={inputStyle} />
+              </label>
+
+              <label style={labelStyle}>
+                Description
+                <textarea maxLength={1000} value={description} onChange={(event) => setDescription(event.target.value)} style={inputStyle} />
+              </label>
+
+              <label style={labelStyle}>
+                Category
+                <input required maxLength={40} value={category} onChange={(event) => setCategory(event.target.value)} style={inputStyle} />
+              </label>
+
+              <label style={labelStyle}>
+                Status
+                <select value={status} onChange={(event) => setStatus(event.target.value as Task['status'])} style={inputStyle}>
+                  <option value="PENDING">Pending</option>
+                  <option value="COMPLETED">Completed</option>
+                </select>
+              </label>
+
+              <label style={labelStyle}>
+                Due date
+                <input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} style={inputStyle} />
+              </label>
+
+              <button className="primary-button" type="submit" disabled={saving}>
+                {saving ? 'Saving...' : 'Save changes'}
+              </button>
+            </form>
+          </>
+        ) : (
+          <>
+            <h1>{task.title}</h1>
+            <p>{task.description || 'No description'}</p>
+            <p><strong>Category:</strong> {task.category}</p>
+            <p><strong>Status:</strong> {task.status === 'PENDING' ? 'Pending' : 'Completed'}</p>
+            <p><strong>Due date:</strong> {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'No date'}</p>
+            <Link className="primary-button" to={`/tasks/${task.id}/edit`} style={{ display: 'inline-flex', textDecoration: 'none', marginTop: 12 }}>
+              Edit task
+            </Link>
+          </>
+        )}
+      </section>
+    </main>
+  )
+}
+
+const pageStyle = {
+  minHeight: '100vh',
+  padding: 24,
+  background: '#f7f8fc',
+  fontFamily: 'DM Sans, sans-serif',
+}
+
+const cardStyle = {
+  maxWidth: 620,
+  margin: '30px auto',
+  padding: 28,
+  border: '1px solid #edecf3',
+  borderRadius: 16,
+  background: '#fff',
+}
+
+const labelStyle = {
+  display: 'grid',
+  gap: 6,
+  fontSize: 14,
+}
+
+const inputStyle = {
+  width: '100%',
+  padding: 10,
+  border: '1px solid #d8d6e1',
+  borderRadius: 8,
+  font: 'inherit',
+}

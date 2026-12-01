@@ -58,6 +58,11 @@ function asyncHandler(
   }
 }
 
+function getTaskId(request: Request): string | null {
+  const id = request.params.id
+  return typeof id === 'string' ? id : null
+}
+
 app.get('/api/health', (_request, response) => {
   response.json({ status: 'ok', message: 'Task Manager API is running' })
 })
@@ -129,7 +134,10 @@ app.get(
     )
     const limit = Math.min(
       50,
-      Math.max(1, Number.parseInt(String(request.query.limit ?? '20'), 10) || 20),
+      Math.max(
+        1,
+        Number.parseInt(String(request.query.limit ?? '20'), 10) || 20,
+      ),
     )
     const search =
       typeof request.query.search === 'string'
@@ -154,16 +162,24 @@ app.get(
 
     const sortField =
       typeof request.query.sort === 'string' ? request.query.sort : 'createdAt'
-    const direction = request.query.order === 'asc' ? 'asc' : 'desc'
+    const direction: Prisma.SortOrder =
+      request.query.order === 'asc' ? 'asc' : 'desc'
 
-    const orderBy =
-      sortField === 'title'
-        ? { title: direction }
-        : sortField === 'updatedAt'
-          ? { updatedAt: direction }
-          : sortField === 'dueDate'
-            ? { dueDate: direction }
-            : { createdAt: direction }
+    let orderBy: Prisma.TaskOrderByWithRelationInput
+
+    switch (sortField) {
+      case 'title':
+        orderBy = { title: direction }
+        break
+      case 'updatedAt':
+        orderBy = { updatedAt: direction }
+        break
+      case 'dueDate':
+        orderBy = { dueDate: direction }
+        break
+      default:
+        orderBy = { createdAt: direction }
+    }
 
     const [items, total] = await Promise.all([
       prisma.task.findMany({
@@ -182,9 +198,16 @@ app.get(
 app.get(
   '/api/items/:id',
   asyncHandler(async (request, response) => {
+    const taskId = getTaskId(request)
+
+    if (!taskId) {
+      response.status(400).json({ error: 'Invalid task ID' })
+      return
+    }
+
     const userId = response.locals.userId as string
     const item = await prisma.task.findFirst({
-      where: { id: request.params.id, userId },
+      where: { id: taskId, userId },
     })
 
     if (!item) {
@@ -228,6 +251,13 @@ app.post(
 app.patch(
   '/api/items/:id',
   asyncHandler(async (request, response) => {
+    const taskId = getTaskId(request)
+
+    if (!taskId) {
+      response.status(400).json({ error: 'Invalid task ID' })
+      return
+    }
+
     const parsed = taskUpdateSchema.safeParse(request.body)
 
     if (!parsed.success) {
@@ -240,7 +270,7 @@ app.patch(
 
     const userId = response.locals.userId as string
     const existing = await prisma.task.findFirst({
-      where: { id: request.params.id, userId },
+      where: { id: taskId, userId },
     })
 
     if (!existing) {
@@ -271,9 +301,16 @@ app.patch(
 app.delete(
   '/api/items/:id',
   asyncHandler(async (request, response) => {
+    const taskId = getTaskId(request)
+
+    if (!taskId) {
+      response.status(400).json({ error: 'Invalid task ID' })
+      return
+    }
+
     const userId = response.locals.userId as string
     const existing = await prisma.task.findFirst({
-      where: { id: request.params.id, userId },
+      where: { id: taskId, userId },
     })
 
     if (!existing) {
@@ -296,6 +333,14 @@ const errorHandler: ErrorRequestHandler = (
   response,
   _next,
 ) => {
+    if (
+    error instanceof SyntaxError &&
+    'status' in error &&
+    error.status === 400
+  ) {
+    response.status(400).json({ error: 'Invalid JSON body' })
+    return
+  }
   if (
     error instanceof Prisma.PrismaClientKnownRequestError &&
     error.code === 'P2002'
