@@ -50,8 +50,13 @@ async function apiRequest<T>(
   const body = await response.json().catch(() => ({}))
 
   if (!response.ok) {
-    throw new Error(body.error ?? 'The request failed')
-  }
+  const fieldErrors = body.details?.fieldErrors as
+    | Record<string, string[]>
+    | undefined
+  const firstFieldError = Object.values(fieldErrors ?? {}).flat()[0]
+
+  throw new Error(firstFieldError ?? body.error ?? 'The request failed')
+}
 
   return body as T
 }
