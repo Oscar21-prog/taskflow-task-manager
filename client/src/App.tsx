@@ -583,7 +583,9 @@ const [dueDate, setDueDate] = useState('')
                   aria-label="Sort tasks"
                   value={sort}
                   onChange={(event) => setSort(event.target.value)}
+                  
                 >
+                  <option value="dueDate">Due date</option>
                   <option value="createdAt">Newest</option>
                   <option value="updatedAt">Recently updated</option>
                   <option value="title">Title</option>
