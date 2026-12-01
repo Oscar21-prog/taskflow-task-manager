@@ -3,7 +3,6 @@ import {
   
   CalendarDays,
   Check,
-  ChevronDown,
   Clock3,
   Home,
   LogOut,
@@ -336,14 +335,14 @@ const [dueDate, setDueDate] = useState('')
           <small>{completed} tasks completed on this page</small>
         </div>
 
-        <button className="profile">
-          <span className="profile-avatar">O</span>
-          <span className="profile-info">
-            <strong>{userName}</strong>
-            <small>Taskflow account</small>
-          </span>
-          <ChevronDown size={16} />
-        </button>
+
+        <div className="profile">
+  <span className="profile-avatar">O</span>
+  <span className="profile-info">
+    <strong>{userName}</strong>
+    <small>Taskflow account</small>
+  </span>
+</div>
       </aside>
 
       {mobileNav && (
