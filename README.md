@@ -207,6 +207,18 @@ Base URL: `http://localhost:3000`
 | PATCH  | `/api/items/:id`     | Required       | `200` with the updated task                  |
 | DELETE | `/api/items/:id`     | Required       | `204` with no response body                  |
 
+#### Registration request
+
+`POST /api/auth/register` accepts:
+
+```json
+{
+  "name": "Demo User",
+  "email": "demo@example.com",
+  "password": "choose-a-password"
+}
+```
+
 ### Task request bodies
 
 `POST /api/items` accepts:
