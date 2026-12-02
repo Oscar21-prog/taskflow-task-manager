@@ -132,6 +132,26 @@ Compile the server and create the production frontend bundle:
 npm run build
 ```
 
+## Code quality
+
+Run ESLint to check the code:
+
+```bash
+npm run lint
+```
+
+Check formatting with Prettier:
+
+```bash
+npm run format:check
+```
+
+Format the supported project files:
+
+```bash
+npm run format
+```
+
 ## Frontend routes
 
 | Route             | Page                                 |
