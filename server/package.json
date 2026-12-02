@@ -16,6 +16,9 @@
     "express": "^4.21.2",
     "zod": "^4.6.7"
   },
+  "prisma": {
+    "seed": "tsx server/prisma/seed.ts"
+  },
   "devDependencies": {
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.0",

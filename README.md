@@ -100,6 +100,13 @@ Run these commands from the project root. PostgreSQL must be running first.
    npx prisma migrate dev --schema server/prisma/schema.prisma
    ```
 
+   To create the demo account and sample tasks, set `TASKFLOW_SEED_EMAIL` and
+   `TASKFLOW_SEED_PASSWORD` in the root `.env` file, then run:
+
+```bash
+npx prisma db seed --schema server/prisma/schema.prisma
+```
+
 5. **Start the API and frontend together:**
 
    ```bash
