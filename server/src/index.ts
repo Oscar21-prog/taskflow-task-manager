@@ -48,7 +48,10 @@ const taskInputSchema = z
 
 const taskUpdateSchema = taskInputSchema
   .partial()
-  .refine((value) => Object.keys(value).length > 0, 'Provide at least one field')
+  .refine(
+    (value) => Object.keys(value).length > 0,
+    'Provide at least one field',
+  )
 
 function asyncHandler(
   handler: (request: Request, response: Response) => Promise<void>,
@@ -331,9 +334,14 @@ const errorHandler: ErrorRequestHandler = (
   error: unknown,
   _request,
   response,
-  _next,
+  next,
 ) => {
-    if (
+  if (response.headersSent) {
+    next(error)
+    return
+  }
+
+  if (
     error instanceof SyntaxError &&
     'status' in error &&
     error.status === 400

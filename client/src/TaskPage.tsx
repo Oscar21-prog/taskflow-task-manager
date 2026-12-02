@@ -1,5 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useNavigate,
+  useParams,
+} from 'react-router-dom'
 type Task = {
   id: string
   title: string
@@ -18,7 +24,9 @@ export default function TaskPage() {
   const isEditing = location.pathname.endsWith('/edit')
 
   const [task, setTask] = useState<Task | null>(null)
-  const [authStatus, setAuthStatus] = useState<'loading' | 'authenticated' | 'anonymous'>('loading')
+  const [authStatus, setAuthStatus] = useState<
+    'loading' | 'authenticated' | 'anonymous'
+  >('loading')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -71,7 +79,11 @@ export default function TaskPage() {
         setDueDate(loadedTask.dueDate ? loadedTask.dueDate.slice(0, 10) : '')
       } catch (requestError) {
         if (active) {
-          setError(requestError instanceof Error ? requestError.message : 'Could not load task')
+          setError(
+            requestError instanceof Error
+              ? requestError.message
+              : 'Could not load task',
+          )
         }
       } finally {
         if (active) setLoading(false)
@@ -118,17 +130,25 @@ export default function TaskPage() {
       setTask(result as Task)
       navigate(`/tasks/${id}`)
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Could not save task')
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Could not save task',
+      )
     } finally {
       setSaving(false)
     }
   }
 
-if (authStatus === 'anonymous') {
-  return <Navigate to="/login" replace />
-}
+  if (authStatus === 'anonymous') {
+    return <Navigate to="/login" replace />
+  }
   if (loading) {
-    return <main style={pageStyle}><p>Loading task...</p></main>
+    return (
+      <main style={pageStyle}>
+        <p>Loading task...</p>
+      </main>
+    )
   }
 
   if (!task) {
@@ -148,27 +168,54 @@ if (authStatus === 'anonymous') {
         {isEditing ? (
           <>
             <h1>Edit task</h1>
-            {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
+            {error && (
+              <p role="alert" style={{ color: '#b42318' }}>
+                {error}
+              </p>
+            )}
 
             <form onSubmit={saveTask} style={{ display: 'grid', gap: 14 }}>
               <label style={labelStyle}>
                 Title
-                <input required maxLength={120} value={title} onChange={(event) => setTitle(event.target.value)} style={inputStyle} />
+                <input
+                  required
+                  maxLength={120}
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
+                  style={inputStyle}
+                />
               </label>
 
               <label style={labelStyle}>
                 Description
-                <textarea maxLength={1000} value={description} onChange={(event) => setDescription(event.target.value)} style={inputStyle} />
+                <textarea
+                  maxLength={1000}
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                  style={inputStyle}
+                />
               </label>
 
               <label style={labelStyle}>
                 Category
-                <input required maxLength={40} value={category} onChange={(event) => setCategory(event.target.value)} style={inputStyle} />
+                <input
+                  required
+                  maxLength={40}
+                  value={category}
+                  onChange={(event) => setCategory(event.target.value)}
+                  style={inputStyle}
+                />
               </label>
 
               <label style={labelStyle}>
                 Status
-                <select value={status} onChange={(event) => setStatus(event.target.value as Task['status'])} style={inputStyle}>
+                <select
+                  value={status}
+                  onChange={(event) =>
+                    setStatus(event.target.value as Task['status'])
+                  }
+                  style={inputStyle}
+                >
                   <option value="PENDING">Pending</option>
                   <option value="COMPLETED">Completed</option>
                 </select>
@@ -176,10 +223,19 @@ if (authStatus === 'anonymous') {
 
               <label style={labelStyle}>
                 Due date
-                <input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} style={inputStyle} />
+                <input
+                  type="date"
+                  value={dueDate}
+                  onChange={(event) => setDueDate(event.target.value)}
+                  style={inputStyle}
+                />
               </label>
 
-              <button className="primary-button" type="submit" disabled={saving}>
+              <button
+                className="primary-button"
+                type="submit"
+                disabled={saving}
+              >
                 {saving ? 'Saving...' : 'Save changes'}
               </button>
             </form>
@@ -188,10 +244,28 @@ if (authStatus === 'anonymous') {
           <>
             <h1>{task.title}</h1>
             <p>{task.description || 'No description'}</p>
-            <p><strong>Category:</strong> {task.category}</p>
-            <p><strong>Status:</strong> {task.status === 'PENDING' ? 'Pending' : 'Completed'}</p>
-            <p><strong>Due date:</strong> {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'No date'}</p>
-            <Link className="primary-button" to={`/tasks/${task.id}/edit`} style={{ display: 'inline-flex', textDecoration: 'none', marginTop: 12 }}>
+            <p>
+              <strong>Category:</strong> {task.category}
+            </p>
+            <p>
+              <strong>Status:</strong>{' '}
+              {task.status === 'PENDING' ? 'Pending' : 'Completed'}
+            </p>
+            <p>
+              <strong>Due date:</strong>{' '}
+              {task.dueDate
+                ? new Date(task.dueDate).toLocaleDateString()
+                : 'No date'}
+            </p>
+            <Link
+              className="primary-button"
+              to={`/tasks/${task.id}/edit`}
+              style={{
+                display: 'inline-flex',
+                textDecoration: 'none',
+                marginTop: 12,
+              }}
+            >
               Edit task
             </Link>
           </>

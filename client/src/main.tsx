@@ -14,9 +14,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         <Route path="/login" element={<AuthPage />} />
         <Route path="/tasks/:id" element={<TaskPage />} />
         <Route path="/tasks/:id/edit" element={<TaskPage />} />
-        
       </Routes>
-      
     </BrowserRouter>
   </React.StrictMode>,
 )

@@ -117,12 +117,12 @@ Once running:
 
 All variables are read from `.env` in the project root. `.env.example` contains example values only.
 
-| Variable       | Required | Purpose                                                              |
-| -------------- | -------- | -------------------------------------------------------------------- |
-| `DATABASE_URL` | Yes      | PostgreSQL connection string, including database name and schema     |
-| `AUTH_SECRET`  | Yes      | Secret used by Auth.js to sign session tokens                        |
+| Variable       | Required | Purpose                                                               |
+| -------------- | -------- | --------------------------------------------------------------------- |
+| `DATABASE_URL` | Yes      | PostgreSQL connection string, including database name and schema      |
+| `AUTH_SECRET`  | Yes      | Secret used by Auth.js to sign session tokens                         |
 | `CLIENT_URL`   | No       | Allowed frontend origin for CORS; defaults to `http://localhost:5173` |
-| `PORT`         | No       | API port; defaults to `3000`                                         |
+| `PORT`         | No       | API port; defaults to `3000`                                          |
 
 ## Build
 
@@ -131,29 +131,30 @@ Compile the server and create the production frontend bundle:
 ```bash
 npm run build
 ```
+
 ## Frontend routes
 
-| Route | Page |
-| --- | --- |
-| `/` | Task list and task creation form |
-| `/login` | Registration and sign-in entry point |
-| `/tasks/:id` | Task details |
-| `/tasks/:id/edit` | Edit task form |
+| Route             | Page                                 |
+| ----------------- | ------------------------------------ |
+| `/`               | Task list and task creation form     |
+| `/login`          | Registration and sign-in entry point |
+| `/tasks/:id`      | Task details                         |
+| `/tasks/:id/edit` | Edit task form                       |
 
 ## API
 
 Base URL: `http://localhost:3000`
 
-| Method | Endpoint             | Authentication | Success response                           |
-| ------ | -------------------- | -------------- | ------------------------------------------ |
-| GET    | `/api/health`        | No             | `200` with API status                      |
-| POST   | `/api/auth/register` | No             | `201` with the new user's public fields    |
+| Method | Endpoint             | Authentication | Success response                             |
+| ------ | -------------------- | -------------- | -------------------------------------------- |
+| GET    | `/api/health`        | No             | `200` with API status                        |
+| POST   | `/api/auth/register` | No             | `201` with the new user's public fields      |
 | —      | `/auth/*`            | No             | Auth.js sign-in, sign-out, and session flows |
-| GET    | `/api/items`         | Required       | `200` with `{ items, total, page, limit }` |
-| GET    | `/api/items/:id`     | Required       | `200` with the task                        |
-| POST   | `/api/items`         | Required       | `201` with the created task                |
-| PATCH  | `/api/items/:id`     | Required       | `200` with the updated task                |
-| DELETE | `/api/items/:id`     | Required       | `204` with no response body                |
+| GET    | `/api/items`         | Required       | `200` with `{ items, total, page, limit }`   |
+| GET    | `/api/items/:id`     | Required       | `200` with the task                          |
+| POST   | `/api/items`         | Required       | `201` with the created task                  |
+| PATCH  | `/api/items/:id`     | Required       | `200` with the updated task                  |
+| DELETE | `/api/items/:id`     | Required       | `204` with no response body                  |
 
 ### Task request bodies
 
@@ -168,6 +169,7 @@ Base URL: `http://localhost:3000`
   "dueDate": "2026-12-01T00:00:00.000Z"
 }
 ```
+
 The `title` field is required and must contain 1–120 characters. `description` is optional, can be `null`, and is limited to 1,000 characters. `category` is optional, defaults to `Personal`, and is limited to 40 characters. `status` is optional and accepts `PENDING` or `COMPLETED`. `dueDate` is optional, can be `null`, and must be a valid date.
 
 `PATCH /api/items/:id` accepts one or more of the same fields. Unknown fields and empty update bodies are rejected with `400 Bad Request`.
@@ -176,26 +178,26 @@ The `title` field is required and must contain 1–120 characters. `description`
 
 Task routes only access tasks owned by the signed-in user.
 
-| Status | When                                                   |
-| ------ | ------------------------------------------------------ |
-| `400`  | Invalid registration or task request body              |
-| `401`  | Request without a valid session                        |
-| `404`  | Task is missing or belongs to another user             |
-| `409`  | Registering an email that already exists               |
-| `500`  | Unexpected server error                                |
+| Status | When                                       |
+| ------ | ------------------------------------------ |
+| `400`  | Invalid registration or task request body  |
+| `401`  | Request without a valid session            |
+| `404`  | Task is missing or belongs to another user |
+| `409`  | Registering an email that already exists   |
+| `500`  | Unexpected server error                    |
 
 ### List query parameters
 
 `GET /api/items` supports:
 
-| Parameter | Default          | Behavior                                                         |
-| --------- | ---------------- | ---------------------------------------------------------------- |
-| `search`  | Empty            | Case-insensitive match against title and description             |
-| `status`  | No status filter | `PENDING` or `COMPLETED`; other values are ignored               |
+| Parameter | Default          | Behavior                                                                        |
+| --------- | ---------------- | ------------------------------------------------------------------------------- |
+| `search`  | Empty            | Case-insensitive match against title and description                            |
+| `status`  | No status filter | `PENDING` or `COMPLETED`; other values are ignored                              |
 | `sort`    | `createdAt`      | `createdAt`, `updatedAt`, `title`, or `dueDate`; unknown values use `createdAt` |
-| `order`   | `desc`           | `asc` or `desc`; values other than `asc` use `desc`              |
-| `page`    | `1`              | Page number; values below 1 are clamped to 1                     |
-| `limit`   | `20`             | Results per page, clamped between 1 and 50                       |
+| `order`   | `desc`           | `asc` or `desc`; values other than `asc` use `desc`                             |
+| `page`    | `1`              | Page number; values below 1 are clamped to 1                                    |
+| `limit`   | `20`             | Results per page, clamped between 1 and 50                                      |
 
 Example:
 

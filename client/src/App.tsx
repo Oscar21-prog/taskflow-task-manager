@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import {
-  
   CalendarDays,
   Check,
   Clock3,
@@ -50,13 +49,12 @@ async function apiRequest<T>(
   const body = await response.json().catch(() => ({}))
 
   if (!response.ok) {
-  const fieldErrors = body.details?.fieldErrors as
-    | Record<string, string[]>
-    | undefined
-  const firstFieldError = Object.values(fieldErrors ?? {}).flat()[0]
+    const fieldErrors = body.details?.fieldErrors as
+      Record<string, string[]> | undefined
+    const firstFieldError = Object.values(fieldErrors ?? {}).flat()[0]
 
-  throw new Error(firstFieldError ?? body.error ?? 'The request failed')
-}
+    throw new Error(firstFieldError ?? body.error ?? 'The request failed')
+  }
 
   return body as T
 }
@@ -85,8 +83,8 @@ function App() {
   const [showForm, setShowForm] = useState(false)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
-const [category, setCategory] = useState('Personal')
-const [dueDate, setDueDate] = useState('')
+  const [category, setCategory] = useState('Personal')
+  const [dueDate, setDueDate] = useState('')
   const [mobileNav, setMobileNav] = useState(false)
   const [page, setPage] = useState(1)
   const [sort, setSort] = useState('createdAt')
@@ -117,15 +115,10 @@ const [dueDate, setDueDate] = useState('')
   })
     .format(today)
     .toUpperCase()
-  
 
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
-  useEffect(() => {
-  if (page > pageCount) {
-    setPage(pageCount)
-  }
-}, [page, pageCount])
+  const currentPage = Math.min(page, pageCount)
 
   useEffect(() => {
     let active = true
@@ -164,7 +157,7 @@ const [dueDate, setDueDate] = useState('')
       setError('')
 
       const params = new URLSearchParams({
-        page: String(page),
+        page: String(currentPage),
         limit: String(PAGE_SIZE),
         sort,
         order,
@@ -201,43 +194,43 @@ const [dueDate, setDueDate] = useState('')
     return () => {
       active = false
     }
-  }, [authStatus, page, filter, query, sort, order, refreshKey])
+  }, [authStatus, currentPage, filter, query, sort, order, refreshKey])
 
   async function addTask(event: FormEvent<HTMLFormElement>) {
-  event.preventDefault()
-  setError('')
+    event.preventDefault()
+    setError('')
 
-  if (!title.trim()) {
-    setError('Enter a task title.')
-    return
+    if (!title.trim()) {
+      setError('Enter a task title.')
+      return
+    }
+
+    try {
+      await apiRequest<Task>('/api/items', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: title.trim(),
+          description: description.trim() || null,
+          category: category.trim() || 'Personal',
+          dueDate: dueDate || null,
+        }),
+      })
+
+      setTitle('')
+      setDescription('')
+      setCategory('Personal')
+      setDueDate('')
+      setShowForm(false)
+      setPage(1)
+      setRefreshKey((current) => current + 1)
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Could not add task',
+      )
+    }
   }
-
-  try {
-    await apiRequest<Task>('/api/items', {
-      method: 'POST',
-      body: JSON.stringify({
-        title: title.trim(),
-        description: description.trim() || null,
-        category: category.trim() || 'Personal',
-        dueDate: dueDate || null,
-      }),
-    })
-
-    setTitle('')
-    setDescription('')
-    setCategory('Personal')
-    setDueDate('')
-    setShowForm(false)
-    setPage(1)
-    setRefreshKey((current) => current + 1)
-  } catch (requestError) {
-    setError(
-      requestError instanceof Error
-        ? requestError.message
-        : 'Could not add task',
-    )
-  }
-}
 
   async function toggleTask(task: Task) {
     setError('')
@@ -261,7 +254,7 @@ const [dueDate, setDueDate] = useState('')
   }
 
   async function deleteTask(id: string) {
-      if (!window.confirm('Are you sure you want to delete this task?')) return
+    if (!window.confirm('Are you sure you want to delete this task?')) return
     setError('')
 
     try {
@@ -292,8 +285,8 @@ const [dueDate, setDueDate] = useState('')
   }
 
   if (authStatus === 'anonymous') {
-  return <Navigate to="/login" replace />
-}
+    return <Navigate to="/login" replace />
+  }
 
   return (
     <div className="app-shell">
@@ -307,28 +300,27 @@ const [dueDate, setDueDate] = useState('')
           </span>
         </a>
 
-        
         <nav className="main-nav">
-  {[
-    { label: 'Home', filter: 'All', icon: Home },
-    { label: 'Pending', filter: 'Pending', icon: Clock3 },
-  ].map(({ label, filter: targetFilter, icon: Icon }) => (
-    <button
-      key={label}
-      className={`nav-item ${filter === targetFilter ? 'active' : ''}`}
-      onClick={() => {
-        changeFilter(targetFilter)
-        setMobileNav(false)
-      }}
-    >
-      <Icon size={18} />
-      <span>{label}</span>
-      {label === 'Pending' && (
-        <span className="nav-count">{remaining}</span>
-      )}
-    </button>
-  ))}
-</nav>
+          {[
+            { label: 'Home', filter: 'All', icon: Home },
+            { label: 'Pending', filter: 'Pending', icon: Clock3 },
+          ].map(({ label, filter: targetFilter, icon: Icon }) => (
+            <button
+              key={label}
+              className={`nav-item ${filter === targetFilter ? 'active' : ''}`}
+              onClick={() => {
+                changeFilter(targetFilter)
+                setMobileNav(false)
+              }}
+            >
+              <Icon size={18} />
+              <span>{label}</span>
+              {label === 'Pending' && (
+                <span className="nav-count">{remaining}</span>
+              )}
+            </button>
+          ))}
+        </nav>
 
         <div className="sidebar-divider" />
 
@@ -346,14 +338,13 @@ const [dueDate, setDueDate] = useState('')
           <small>{completed} tasks completed on this page</small>
         </div>
 
-
         <div className="profile">
-  <span className="profile-avatar">O</span>
-  <span className="profile-info">
-    <strong>{userName}</strong>
-    <small>Taskflow account</small>
-  </span>
-</div>
+          <span className="profile-avatar">O</span>
+          <span className="profile-info">
+            <strong>{userName}</strong>
+            <small>Taskflow account</small>
+          </span>
+        </div>
       </aside>
 
       {mobileNav && (
@@ -379,7 +370,6 @@ const [dueDate, setDueDate] = useState('')
           </div>
 
           <div className="topbar-actions">
-            
             <span className="top-avatar">O</span>
           </div>
         </header>
@@ -460,66 +450,66 @@ const [dueDate, setDueDate] = useState('')
 
           <section className="task-panel">
             <div className="panel-heading">
-  <div>
-    <h2>Your tasks</h2>
-    <p>
-      Showing <strong>{tasks.length} tasks</strong> of {total}
-    </p>
-  </div>
-</div>
+              <div>
+                <h2>Your tasks</h2>
+                <p>
+                  Showing <strong>{tasks.length} tasks</strong> of {total}
+                </p>
+              </div>
+            </div>
 
             {showForm && (
-  <form className="task-form" onSubmit={addTask}>
-    <input
-      autoFocus
-      required
-      maxLength={120}
-      value={title}
-      onChange={(event) => setTitle(event.target.value)}
-      placeholder="Task title"
-      aria-label="Task title"
-    />
+              <form className="task-form" onSubmit={addTask}>
+                <input
+                  autoFocus
+                  required
+                  maxLength={120}
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
+                  placeholder="Task title"
+                  aria-label="Task title"
+                />
 
-    <textarea
-      maxLength={1000}
-      value={description}
-      onChange={(event) => setDescription(event.target.value)}
-      placeholder="Description (optional)"
-      aria-label="Task description"
-    />
+                <textarea
+                  maxLength={1000}
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                  placeholder="Description (optional)"
+                  aria-label="Task description"
+                />
 
-    <input
-      maxLength={40}
-      value={category}
-      onChange={(event) => setCategory(event.target.value)}
-      placeholder="Category"
-      aria-label="Task category"
-    />
+                <input
+                  maxLength={40}
+                  value={category}
+                  onChange={(event) => setCategory(event.target.value)}
+                  placeholder="Category"
+                  aria-label="Task category"
+                />
 
-    <label className="task-date-field">
-      Due date
-      <input
-        type="date"
-        value={dueDate}
-        onChange={(event) => setDueDate(event.target.value)}
-        aria-label="Due date"
-      />
-    </label>
+                <label className="task-date-field">
+                  Due date
+                  <input
+                    type="date"
+                    value={dueDate}
+                    onChange={(event) => setDueDate(event.target.value)}
+                    aria-label="Due date"
+                  />
+                </label>
 
-    <button className="primary-button" type="submit">
-      <Plus size={17} />
-      Add
-    </button>
+                <button className="primary-button" type="submit">
+                  <Plus size={17} />
+                  Add
+                </button>
 
-    <button
-      className="cancel-button"
-      type="button"
-      onClick={() => setShowForm(false)}
-    >
-      Cancel
-    </button>
-  </form>
-)}
+                <button
+                  className="cancel-button"
+                  type="button"
+                  onClick={() => setShowForm(false)}
+                >
+                  Cancel
+                </button>
+              </form>
+            )}
 
             <div className="task-toolbar">
               <div className="filter-tabs">
@@ -549,7 +539,6 @@ const [dueDate, setDueDate] = useState('')
                   aria-label="Sort tasks"
                   value={sort}
                   onChange={(event) => setSort(event.target.value)}
-                  
                 >
                   <option value="dueDate">Due date</option>
                   <option value="createdAt">Newest</option>
@@ -606,11 +595,11 @@ const [dueDate, setDueDate] = useState('')
 
                     <div className="task-copy">
                       <Link
-  to={`/tasks/${task.id}`}
-  style={{ color: 'inherit', textDecoration: 'none' }}
->
-  {task.title}
-</Link>
+                        to={`/tasks/${task.id}`}
+                        style={{ color: 'inherit', textDecoration: 'none' }}
+                      >
+                        {task.title}
+                      </Link>
                       <span>{task.description ?? 'No description'}</span>
                     </div>
 
@@ -620,9 +609,7 @@ const [dueDate, setDueDate] = useState('')
                     </span>
 
                     <span
-                      className={`due-label ${
-                        task.dueDate ? 'due-today' : ''
-                      }`}
+                      className={`due-label ${task.dueDate ? 'due-today' : ''}`}
                     >
                       <Clock3 size={14} />
                       {formatDueDate(task.dueDate)}
@@ -658,20 +645,18 @@ const [dueDate, setDueDate] = useState('')
             >
               <button
                 className="cancel-button"
-                disabled={page <= 1}
-                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                disabled={currentPage <= 1}
+                onClick={() => setPage(Math.max(1, currentPage - 1))}
               >
                 Previous
               </button>
               <span>
-                Page {page} of {pageCount}
+                Page {currentPage} of {pageCount}
               </span>
               <button
                 className="cancel-button"
-                disabled={page >= pageCount}
-                onClick={() =>
-                  setPage((current) => Math.min(pageCount, current + 1))
-                }
+                disabled={currentPage >= pageCount}
+                onClick={() => setPage(Math.min(pageCount, currentPage + 1))}
               >
                 Next
               </button>
@@ -685,7 +670,7 @@ const [dueDate, setDueDate] = useState('')
 
           <footer className="page-footer">
             <span>Made with care to help you organize your days.</span>
-            
+
             <button
               onClick={() =>
                 window.location.assign(
