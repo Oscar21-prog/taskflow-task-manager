@@ -30,21 +30,42 @@ Taskflow is a full-stack task manager. Users can register with an email and pass
 ├── client/
 │   ├── index.html
 │   ├── package.json
+│   ├── tsconfig.json
+│   ├── vite.config.ts
 │   └── src/
 │       ├── App.tsx
 │       ├── AuthPage.tsx
+│       ├── TaskPage.tsx
 │       ├── main.tsx
 │       └── styles.css
 ├── server/
+│   ├── package.json
+│   ├── tsconfig.json
 │   ├── prisma/
 │   │   ├── migrations/
-│   │   └── schema.prisma
-│   ├── src/
-│   │   ├── auth.ts
-│   │   └── index.ts
-│   └── package.json
+│   │   ├── schema.prisma
+│   │   └── seed.ts
+│   └── src/
+│       ├── controllers/
+│       │   ├── auth.controller.ts
+│       │   └── task.controller.ts
+│       ├── middleware/
+│       │   ├── error-handler.ts
+│       │   └── require-user.ts
+│       ├── routes/
+│       │   ├── auth.routes.ts
+│       │   └── task.routes.ts
+│       ├── services/
+│       │   ├── auth.service.ts
+│       │   └── task.service.ts
+│       ├── auth.ts
+│       └── index.ts
 ├── .env.example
 ├── .gitignore
+├── .prettierignore
+├── .prettierrc.json
+├── eslint.config.mjs
+├── package-lock.json
 └── package.json
 ```
 
@@ -124,12 +145,14 @@ Once running:
 
 All variables are read from `.env` in the project root. `.env.example` contains example values only.
 
-| Variable       | Required | Purpose                                                               |
-| -------------- | -------- | --------------------------------------------------------------------- |
-| `DATABASE_URL` | Yes      | PostgreSQL connection string, including database name and schema      |
-| `AUTH_SECRET`  | Yes      | Secret used by Auth.js to sign session tokens                         |
-| `CLIENT_URL`   | No       | Allowed frontend origin for CORS; defaults to `http://localhost:5173` |
-| `PORT`         | No       | API port; defaults to `3000`                                          |
+| Variable                 | Required | Purpose                                                               |
+| ------------------------ | -------- | --------------------------------------------------------------------- |
+| `DATABASE_URL`           | Yes      | PostgreSQL connection string, including database name and schema      |
+| `AUTH_SECRET`            | Yes      | Secret used by Auth.js to sign session tokens                         |
+| `CLIENT_URL`             | No       | Allowed frontend origin for CORS; defaults to `http://localhost:5173` |
+| `PORT`                   | No       | API port; defaults to `3000`                                          |
+| `TASKFLOW_SEED_EMAIL`    | No       | Demo account email; required only when running the seed               |
+| `TASKFLOW_SEED_PASSWORD` | No       | Demo account password; required only when running the seed            |
 
 ## Build
 

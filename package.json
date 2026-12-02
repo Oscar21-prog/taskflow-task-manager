@@ -24,5 +24,8 @@
   },
   "prisma": {
     "seed": "tsx server/prisma/seed.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.12.0"
   }
 }
