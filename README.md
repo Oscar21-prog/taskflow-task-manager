@@ -71,7 +71,8 @@ Taskflow is a full-stack task manager. Users can register with an email and pass
 
 ## Requirements
 
-- Node.js and npm
+- Node.js 24 or later
+- npm
 - PostgreSQL
 
 ## Setup on Ubuntu or WSL
