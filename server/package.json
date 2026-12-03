@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "DOTENV_CONFIG_PATH=../.env NODE_OPTIONS=--experimental-global-webcrypto tsx watch src/index.ts",
-    "build": "tsc"
+    "build": "tsc",
+    "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@auth/express": "^0.12.3",

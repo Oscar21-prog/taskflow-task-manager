@@ -8,7 +8,7 @@ import {
   updateTask,
 } from '../services/task.service.js'
 
-const taskInputSchema = z
+export const taskInputSchema = z
   .object({
     title: z.string().trim().min(1).max(120),
     description: z.string().trim().max(1000).nullable().optional(),
@@ -25,7 +25,7 @@ const taskInputSchema = z
   })
   .strict()
 
-const taskUpdateSchema = taskInputSchema
+export const taskUpdateSchema = taskInputSchema
   .partial()
   .refine(
     (value) => Object.keys(value).length > 0,

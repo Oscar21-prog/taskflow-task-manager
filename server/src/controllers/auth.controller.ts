@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response, RequestHandler } from 'express'
 import { z } from 'zod'
 import { registerUser } from '../services/auth.service.js'
 
-const registerSchema = z.object({
+export const registerSchema = z.object({
   name: z.string().trim().min(2).max(60),
   email: z.string().trim().email(),
   password: z.string().min(8).max(72),

@@ -10,7 +10,8 @@
     "build": "npm run build --workspace server && npm run build --workspace client",
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,css,html}\"",
-    "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,md,css,html}\""
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,md,css,html}\"",
+    "test": "npm run test --workspace server"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
