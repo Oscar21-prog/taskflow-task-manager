@@ -11,13 +11,63 @@ export default function AuthPage() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  function openSignIn() {
-    const callbackUrl = window.location.origin
-    window.location.assign(
-      `${API_URL}/auth/signin?callbackUrl=${encodeURIComponent(callbackUrl)}`,
-    )
-  }
+  async function signIn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError('')
+    setMessage('')
+    setLoading(true)
 
+    try {
+      const csrfResponse = await fetch(`${API_URL}/auth/csrf`, {
+        credentials: 'include',
+      })
+      const { csrfToken } = (await csrfResponse.json()) as {
+        csrfToken?: string
+      }
+
+      if (!csrfResponse.ok || !csrfToken) {
+        throw new Error('Could not start sign in. Please try again.')
+      }
+
+      const response = await fetch(`${API_URL}/auth/callback/credentials`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'X-Auth-Return-Redirect': '1',
+        },
+        body: new URLSearchParams({
+          email: email.trim(),
+          password,
+          csrfToken,
+          callbackUrl: window.location.origin,
+        }),
+      })
+
+      const result = (await response.json()) as { url?: string }
+
+      if (!response.ok || !result.url) {
+        throw new Error('Could not sign in. Please try again.')
+      }
+
+      const destination = new URL(result.url, window.location.origin)
+
+      if (destination.searchParams.has('error')) {
+        setError('Email or password is incorrect.')
+        return
+      }
+
+      window.location.assign(destination.href)
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Could not sign in. Please try again.',
+      )
+    } finally {
+      setLoading(false)
+    }
+  }
   async function register(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
@@ -149,13 +199,40 @@ export default function AuthPage() {
             </button>
           </form>
         ) : (
-          <button
-            className="primary-button"
-            onClick={openSignIn}
-            style={{ marginTop: 22 }}
+          <form
+            onSubmit={signIn}
+            style={{ display: 'grid', gap: 13, marginTop: 22 }}
           >
-            Continue to sign in
-          </button>
+            <label style={{ display: 'grid', gap: 6, fontSize: 13 }}>
+              Email
+              <input
+                required
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                style={inputStyle}
+              />
+            </label>
+
+            <label style={{ display: 'grid', gap: 6, fontSize: 13 }}>
+              Password
+              <input
+                required
+                type="password"
+                minLength={8}
+                maxLength={72}
+                autoComplete="current-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                style={inputStyle}
+              />
+            </label>
+
+            <button className="primary-button" type="submit" disabled={loading}>
+              {loading ? 'Signing in...' : 'Sign in'}
+            </button>
+          </form>
         )}
 
         <p style={{ marginTop: 22, color: '#858394', fontSize: 13 }}>
