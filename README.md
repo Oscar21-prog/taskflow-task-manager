@@ -10,6 +10,7 @@ Taskflow is a full-stack task manager. Users can register with an email and pass
 - Search task titles and descriptions, filter by status, sort, and paginate task results
 - Session-protected task routes with per-user ownership
 - Responsive React interface with task creation, completion, deletion, search, status filters, sorting, and pagination
+- Per-user categories stored as related records, with each task linked to a category
 
 > The interface includes a task list, task detail pages, and a form to create and edit tasks.
 
@@ -177,6 +178,13 @@ Run ESLint to check the code:
 
 ```bash
 npm run lint
+```
+
+Run the automated validation tests:
+
+```bash
+npm test
+The tests cover task creation and update validation, plus user registration validation.
 ```
 
 Check formatting with Prettier:
