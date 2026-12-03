@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import type { AddressInfo } from 'node:net'
+import test from 'node:test'
+import { app } from '../src/app.js'
+
+test('health is public and task routes require a session', async () => {
+  const server = app.listen(0)
+  await once(server, 'listening')
+
+  try {
+    const address = server.address() as AddressInfo
+    const baseUrl = `http://127.0.0.1:${address.port}`
+
+    const healthResponse = await fetch(`${baseUrl}/api/health`)
+    assert.equal(healthResponse.status, 200)
+
+    const health = (await healthResponse.json()) as { status: string }
+    assert.equal(health.status, 'ok')
+
+    const tasksResponse = await fetch(`${baseUrl}/api/items`)
+    assert.equal(tasksResponse.status, 401)
+  } finally {
+    await new Promise<void>((resolve, reject) => {
+      server.close((error) => {
+        if (error) reject(error)
+        else resolve()
+      })
+    })
+  }
+})
