@@ -180,11 +180,11 @@ Run ESLint to check the code:
 npm run lint
 ```
 
-Run the automated validation tests:
+Run the automated tests. The configured PostgreSQL database must be running, with migrations applied:
 
 ```bash
 npm test
-The tests cover task creation and update validation, plus user registration validation.
+The suite checks request validation, the public health endpoint, authentication requirements, and task ownership. The ownership test creates temporary accounts and a task, then removes them.
 ```
 
 Check formatting with Prettier:
