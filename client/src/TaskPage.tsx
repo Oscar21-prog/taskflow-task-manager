@@ -132,7 +132,16 @@ export default function TaskPage() {
       const result = await response.json()
 
       if (!response.ok) {
-        throw new Error(result.error ?? 'Could not save task')
+        const serverFieldErrors = result.details?.fieldErrors ?? {}
+        const nextFieldErrors = {
+          title: serverFieldErrors.title?.[0] as string | undefined,
+          category: serverFieldErrors.category?.[0] as string | undefined,
+        }
+        setFieldErrors(nextFieldErrors)
+
+        const firstFieldError = Object.values(nextFieldErrors).find(Boolean)
+        setError(firstFieldError ?? result.error ?? 'Could not save task')
+        return
       }
 
       setTask(result as Task)
@@ -237,6 +246,20 @@ export default function TaskPage() {
                     {fieldErrors.category}
                   </span>
                 )}
+              </label>
+
+              <label style={labelStyle}>
+                Status
+                <select
+                  value={status}
+                  onChange={(event) =>
+                    setStatus(event.target.value as Task['status'])
+                  }
+                  style={inputStyle}
+                >
+                  <option value="PENDING">Pending</option>
+                  <option value="COMPLETED">Completed</option>
+                </select>
               </label>
 
               <label style={labelStyle}>

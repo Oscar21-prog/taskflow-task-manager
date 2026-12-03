@@ -42,11 +42,16 @@ Taskflow is a full-stack task manager. Users can register with an email and pass
 ├── server/
 │   ├── package.json
 │   ├── tsconfig.json
+│   ├── tests/
+│   │   ├── api.test.ts
+│   │   ├── ownership.test.ts
+│   │   └── validation.test.ts
 │   ├── prisma/
 │   │   ├── migrations/
 │   │   ├── schema.prisma
 │   │   └── seed.ts
 │   └── src/
+│       ├── app.ts
 │       ├── controllers/
 │       │   ├── auth.controller.ts
 │       │   └── task.controller.ts
@@ -61,6 +66,9 @@ Taskflow is a full-stack task manager. Users can register with an email and pass
 │       │   └── task.service.ts
 │       ├── auth.ts
 │       └── index.ts
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 ├── .env.example
 ├── .gitignore
 ├── .prettierignore
@@ -184,8 +192,9 @@ Run the automated tests. The configured PostgreSQL database must be running, wit
 
 ```bash
 npm test
-The suite checks request validation, the public health endpoint, authentication requirements, and task ownership. The ownership test creates temporary accounts and a task, then removes them.
 ```
+
+The suite checks request validation, the public health endpoint, authentication requirements, and task ownership. The ownership test creates temporary accounts and a task, then removes them.
 
 Check formatting with Prettier:
 
@@ -223,7 +232,7 @@ Base URL: `http://localhost:3000`
 | PATCH  | `/api/items/:id`     | Required       | `200` with the updated task                  |
 | DELETE | `/api/items/:id`     | Required       | `204` with no response body                  |
 
-#### Registration request
+### Registration request
 
 `POST /api/auth/register` accepts:
 
@@ -265,7 +274,7 @@ Task routes only access tasks owned by the signed-in user.
 | `401`  | Request without a valid session            |
 | `404`  | Task is missing or belongs to another user |
 | `409`  | Registering an email that already exists   |
-| `500`  | Unexpected server error                    | ç   |
+| `500`  | Unexpected server error                    |
 
 Validation errors return an `error` message and a Zod `details` object:
 
@@ -279,9 +288,9 @@ Validation errors return an `error` message and a Zod `details` object:
     }
   }
 }
-
-Registration validation uses "Invalid registration data". Malformed JSON returns 400 Bad Request with { "error": "Invalid JSON body" }
 ```
+
+Registration validation uses `Invalid registration data`. Malformed JSON returns `400 Bad Request` with `{ "error": "Invalid JSON body" }`.
 
 ### List query parameters
 
