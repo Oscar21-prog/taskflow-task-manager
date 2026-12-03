@@ -79,6 +79,14 @@ Taskflow is a full-stack task manager. Users can register with an email and pass
 
 Run these commands from the project root. PostgreSQL must be running first.
 
+If PostgreSQL is not installed yet, install and start it in WSL:
+
+```bash
+sudo apt update
+sudo apt install postgresql
+sudo service postgresql start
+```
+
 1. **Create a local PostgreSQL role and database.** Replace the example password with a private local password. Prisma Migrate needs the role to be allowed to create a shadow database during development.
 
    Open the PostgreSQL shell:
@@ -219,6 +227,8 @@ Base URL: `http://localhost:3000`
 }
 ```
 
+The name must contain 2–60 characters, the email must be valid, and the password must contain 8–72 characters. A successful request returns `201 Created`. Invalid data returns `400 Bad Request` with Zod `details`; an already registered email returns `409 Conflict`.
+
 ### Task request bodies
 
 `POST /api/items` accepts:
@@ -247,7 +257,23 @@ Task routes only access tasks owned by the signed-in user.
 | `401`  | Request without a valid session            |
 | `404`  | Task is missing or belongs to another user |
 | `409`  | Registering an email that already exists   |
-| `500`  | Unexpected server error                    |
+| `500`  | Unexpected server error                    | ç   |
+
+Validation errors return an `error` message and a Zod `details` object:
+
+```json
+{
+  "error": "Invalid task data",
+  "details": {
+    "formErrors": [],
+    "fieldErrors": {
+      "title": ["Validation message"]
+    }
+  }
+}
+
+Registration validation uses "Invalid registration data". Malformed JSON returns 400 Bad Request with { "error": "Invalid JSON body" }
+```
 
 ### List query parameters
 
