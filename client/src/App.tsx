@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { API_URL } from './api'
 import {
   CalendarDays,
   Check,
@@ -31,7 +32,21 @@ type TaskResponse = {
   limit: number
 }
 
-const API_URL = 'http://localhost:3000'
+type TaskStats = {
+  pending: number
+  completed: number
+  total: number
+}
+
+type Category = {
+  id: string
+  name: string
+}
+
+type CategoriesResponse = {
+  categories: Category[]
+}
+
 const PAGE_SIZE = 5
 
 async function apiRequest<T>(
@@ -59,10 +74,27 @@ async function apiRequest<T>(
   return body as T
 }
 
+function parseDueDate(value: string) {
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number)
+  return new Date(year, month - 1, day)
+}
+
+function getDueDateClass(value: string | null) {
+  if (!value) return ''
+
+  const date = parseDueDate(value)
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+
+  if (date < today) return 'due-overdue'
+  if (date.getTime() === today.getTime()) return 'due-today'
+  return 'due-future'
+}
+
 function formatDueDate(value: string | null) {
   if (!value) return 'No date'
 
-  const date = new Date(value)
+  const date = parseDueDate(value)
   const today = new Date()
   const tomorrow = new Date()
   tomorrow.setDate(today.getDate() + 1)
@@ -79,18 +111,27 @@ function formatDueDate(value: string | null) {
 function App() {
   const [tasks, setTasks] = useState<Task[]>([])
   const [filter, setFilter] = useState('All')
+  const [categoryFilter, setCategoryFilter] = useState('')
   const [query, setQuery] = useState('')
+  const [debouncedQuery, setDebouncedQuery] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [title, setTitle] = useState('')
   const [titleError, setTitleError] = useState('')
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState('Personal')
+  const [categories, setCategories] = useState<Category[]>([])
+  const [newCategoryName, setNewCategoryName] = useState('')
   const [dueDate, setDueDate] = useState('')
   const [mobileNav, setMobileNav] = useState(false)
   const [page, setPage] = useState(1)
   const [sort, setSort] = useState('createdAt')
   const [order, setOrder] = useState('desc')
   const [total, setTotal] = useState(0)
+  const [taskStats, setTaskStats] = useState<TaskStats>({
+    pending: 0,
+    completed: 0,
+    total: 0,
+  })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
@@ -99,14 +140,8 @@ function App() {
   >('loading')
   const [userName, setUserName] = useState('User')
 
-  const remaining = useMemo(
-    () => tasks.filter((task) => task.status === 'PENDING').length,
-    [tasks],
-  )
-  const completed = useMemo(
-    () => tasks.filter((task) => task.status === 'COMPLETED').length,
-    [tasks],
-  )
+  const remaining = taskStats.pending
+  const completed = taskStats.completed
 
   const today = new Date()
   const todayLabel = new Intl.DateTimeFormat('en-US', {
@@ -146,6 +181,14 @@ function App() {
   }, [])
 
   useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      setDebouncedQuery(query)
+    }, 300)
+
+    return () => window.clearTimeout(timeout)
+  }, [query])
+
+  useEffect(() => {
     let active = true
 
     async function loadTasks() {
@@ -164,9 +207,10 @@ function App() {
         order,
       })
 
-      if (query.trim()) params.set('search', query.trim())
+      if (debouncedQuery.trim()) params.set('search', debouncedQuery.trim())
       if (filter === 'Pending') params.set('status', 'PENDING')
       if (filter === 'Completed') params.set('status', 'COMPLETED')
+      if (categoryFilter) params.set('category', categoryFilter)
 
       try {
         const result = await apiRequest<TaskResponse>(
@@ -195,7 +239,70 @@ function App() {
     return () => {
       active = false
     }
-  }, [authStatus, currentPage, filter, query, sort, order, refreshKey])
+  }, [
+    authStatus,
+    currentPage,
+    filter,
+    debouncedQuery,
+    sort,
+    order,
+    categoryFilter,
+    refreshKey,
+  ])
+
+  useEffect(() => {
+    if (authStatus !== 'authenticated') return
+
+    let active = true
+
+    async function loadTaskStats() {
+      try {
+        const result = await apiRequest<TaskStats>('/api/items/stats')
+        if (active) setTaskStats(result)
+      } catch (requestError) {
+        if (active) {
+          setError(
+            requestError instanceof Error
+              ? requestError.message
+              : 'Could not load task statistics',
+          )
+        }
+      }
+    }
+
+    void loadTaskStats()
+
+    return () => {
+      active = false
+    }
+  }, [authStatus, refreshKey])
+
+  useEffect(() => {
+    if (authStatus !== 'authenticated') return
+
+    let active = true
+
+    async function loadCategories() {
+      try {
+        const result = await apiRequest<CategoriesResponse>('/api/categories')
+        if (active) setCategories(result.categories)
+      } catch (requestError) {
+        if (active) {
+          setError(
+            requestError instanceof Error
+              ? requestError.message
+              : 'Could not load categories',
+          )
+        }
+      }
+    }
+
+    void loadCategories()
+
+    return () => {
+      active = false
+    }
+  }, [authStatus, refreshKey])
 
   async function addTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -231,6 +338,33 @@ function App() {
         requestError instanceof Error
           ? requestError.message
           : 'Could not add task',
+      )
+    }
+  }
+
+  async function addCategory() {
+    setError('')
+
+    const name = newCategoryName.trim()
+    if (!name) return
+
+    try {
+      const result = await apiRequest<{ category: Category }>(
+        '/api/categories',
+        {
+          method: 'POST',
+          body: JSON.stringify({ name }),
+        },
+      )
+
+      setCategories((current) => [...current, result.category])
+      setCategory(result.category.name)
+      setNewCategoryName('')
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Could not create category',
       )
     }
   }
@@ -338,7 +472,7 @@ function App() {
           <div className="upgrade-progress">
             <span />
           </div>
-          <small>{completed} tasks completed on this page</small>
+          <small>{completed} tasks completed</small>
         </div>
 
         <div className="profile">
@@ -410,10 +544,10 @@ function App() {
                 <span>Pending tasks</span>
                 <strong>
                   {remaining}
-                  <small> on this page</small>
+                  <small> total</small>
                 </strong>
               </div>
-              <span className="summary-note">across all pages: {total}</span>
+              <span className="summary-note">all tasks: {taskStats.total}</span>
               <div className="summary-decoration">✳</div>
             </article>
 
@@ -425,7 +559,7 @@ function App() {
                 <span>Completed</span>
                 <strong>
                   {completed}
-                  <small> on this page</small>
+                  <small> total</small>
                 </strong>
               </div>
               <span className="mini-chart">
@@ -490,13 +624,36 @@ function App() {
                   aria-label="Task description"
                 />
 
-                <input
-                  maxLength={40}
+                <select
+                  required
                   value={category}
                   onChange={(event) => setCategory(event.target.value)}
-                  placeholder="Category"
                   aria-label="Task category"
+                >
+                  <option value="Personal">Personal</option>
+                  {categories
+                    .filter((item) => item.name !== 'Personal')
+                    .map((item) => (
+                      <option key={item.id} value={item.name}>
+                        {item.name}
+                      </option>
+                    ))}
+                </select>
+
+                <input
+                  maxLength={40}
+                  value={newCategoryName}
+                  onChange={(event) => setNewCategoryName(event.target.value)}
+                  placeholder="New category"
+                  aria-label="New category"
                 />
+                <button
+                  className="primary-button"
+                  type="button"
+                  onClick={() => void addCategory()}
+                >
+                  Add category
+                </button>
 
                 <label className="task-date-field">
                   Due date
@@ -546,6 +703,22 @@ function App() {
                     placeholder="Search tasks..."
                   />
                 </label>
+
+                <select
+                  aria-label="Filter by category"
+                  value={categoryFilter}
+                  onChange={(event) => {
+                    setCategoryFilter(event.target.value)
+                    setPage(1)
+                  }}
+                >
+                  <option value="">All categories</option>
+                  {categories.map((item) => (
+                    <option key={item.id} value={item.name}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
 
                 <select
                   aria-label="Sort tasks"
@@ -610,7 +783,7 @@ function App() {
                         to={`/tasks/${task.id}`}
                         style={{ color: 'inherit', textDecoration: 'none' }}
                       >
-                        {task.title}
+                        <strong>{task.title}</strong>
                       </Link>
                       <span>{task.description ?? 'No description'}</span>
                     </div>
@@ -621,7 +794,11 @@ function App() {
                     </span>
 
                     <span
-                      className={`due-label ${task.dueDate ? 'due-today' : ''}`}
+                      className={`due-label ${
+                        task.status === 'COMPLETED'
+                          ? ''
+                          : getDueDateClass(task.dueDate)
+                      }`}
                     >
                       <Clock3 size={14} />
                       {formatDueDate(task.dueDate)}

@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react'
-
-const API_URL = 'http://localhost:3000'
+import { API_URL } from './api'
 
 export default function AuthPage() {
   const [mode, setMode] = useState<'signin' | 'register'>('signin')

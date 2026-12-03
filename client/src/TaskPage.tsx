@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { API_URL } from './api'
 import {
   Link,
   Navigate,
@@ -15,7 +16,15 @@ type Task = {
   dueDate: string | null
 }
 
-const API_URL = 'http://localhost:3000'
+type Category = {
+  id: string
+  name: string
+}
+
+function parseDueDate(value: string) {
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number)
+  return new Date(year, month - 1, day)
+}
 
 export default function TaskPage() {
   const { id } = useParams()
@@ -38,6 +47,7 @@ export default function TaskPage() {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState('')
+  const [categories, setCategories] = useState<Category[]>([])
   const [status, setStatus] = useState<Task['status']>('PENDING')
   const [dueDate, setDueDate] = useState('')
 
@@ -60,6 +70,18 @@ export default function TaskPage() {
         }
 
         setAuthStatus('authenticated')
+
+        const categoriesResponse = await fetch(`${API_URL}/api/categories`, {
+          credentials: 'include',
+        })
+        const categoriesResult = await categoriesResponse.json()
+
+        if (!categoriesResponse.ok) {
+          throw new Error(categoriesResult.error ?? 'Could not load categories')
+        }
+
+        if (!active) return
+        setCategories(categoriesResult.categories)
 
         if (!id) throw new Error('Task ID is missing')
 
@@ -227,9 +249,8 @@ export default function TaskPage() {
 
               <label style={labelStyle}>
                 Category
-                <input
+                <select
                   required
-                  maxLength={40}
                   value={category}
                   onChange={(event) => {
                     setCategory(event.target.value)
@@ -240,7 +261,13 @@ export default function TaskPage() {
                   }}
                   style={inputStyle}
                   aria-invalid={Boolean(fieldErrors.category)}
-                />
+                >
+                  {categories.map((item) => (
+                    <option key={item.id} value={item.name}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
                 {fieldErrors.category && (
                   <span role="alert" style={{ color: '#b42318', fontSize: 12 }}>
                     {fieldErrors.category}
@@ -295,7 +322,7 @@ export default function TaskPage() {
             <p>
               <strong>Due date:</strong>{' '}
               {task.dueDate
-                ? new Date(task.dueDate).toLocaleDateString()
+                ? parseDueDate(task.dueDate).toLocaleDateString()
                 : 'No date'}
             </p>
             <Link

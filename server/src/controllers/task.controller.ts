@@ -5,6 +5,7 @@ import {
   deleteTask,
   getTask,
   listTasks,
+  getTaskStats,
   updateTask,
 } from '../services/task.service.js'
 
@@ -62,6 +63,11 @@ export const listTasksController = asyncHandler(async (request, response) => {
       ? request.query.status
       : undefined
 
+  const category =
+    typeof request.query.category === 'string'
+      ? request.query.category.trim()
+      : undefined
+
   const requestedSort =
     typeof request.query.sort === 'string' ? request.query.sort : 'createdAt'
 
@@ -80,12 +86,20 @@ export const listTasksController = asyncHandler(async (request, response) => {
     limit,
     search,
     status,
+    category,
     sort,
     order,
   })
 
   response.json(result)
 })
+
+export const getTaskStatsController = asyncHandler(
+  async (_request, response) => {
+    const stats = await getTaskStats(response.locals.userId as string)
+    response.json(stats)
+  },
+)
 
 export const getTaskController = asyncHandler(async (request, response) => {
   const id = getTaskId(request)

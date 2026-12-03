@@ -5,6 +5,7 @@ import { authConfig } from './auth.js'
 import { errorHandler } from './middleware/error-handler.js'
 import authRouter from './routes/auth.routes.js'
 import taskRouter from './routes/task.routes.js'
+import categoryRouter from './routes/category.routes.js'
 
 const clientUrl = process.env.CLIENT_URL ?? 'http://localhost:5173'
 
@@ -23,6 +24,7 @@ app.get('/api/health', (_request, response) => {
 
 app.use('/api/auth', authRouter)
 app.use('/api/items', taskRouter)
+app.use('/api/categories', categoryRouter)
 
 app.use('/api', (_request, response) => {
   response.status(404).json({ error: 'API route not found' })

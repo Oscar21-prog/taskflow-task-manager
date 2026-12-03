@@ -18,6 +18,7 @@ type ListTasksOptions = {
   limit: number
   search: string
   status?: TaskStatus
+  category?: string
   sort: TaskSortField
   order: Prisma.SortOrder
 }
@@ -54,9 +55,18 @@ export async function listTasks(userId: string, options: ListTasksOptions) {
     where.status = options.status
   }
 
-  const orderBy: Prisma.TaskOrderByWithRelationInput = {
-    [options.sort]: options.order,
+  if (options.category) {
+    where.category = {
+      is: { name: options.category, userId },
+    }
   }
+
+  const orderBy: Prisma.TaskOrderByWithRelationInput[] = [
+    options.sort === 'dueDate'
+      ? { dueDate: { sort: options.order, nulls: 'last' } }
+      : { [options.sort]: options.order },
+    { id: 'asc' },
+  ]
 
   const [tasks, total] = await Promise.all([
     prisma.task.findMany({
@@ -75,6 +85,15 @@ export async function listTasks(userId: string, options: ListTasksOptions) {
     page: options.page,
     limit: options.limit,
   }
+}
+
+export async function getTaskStats(userId: string) {
+  const [pending, completed] = await Promise.all([
+    prisma.task.count({ where: { userId, status: 'PENDING' } }),
+    prisma.task.count({ where: { userId, status: 'COMPLETED' } }),
+  ])
+
+  return { pending, completed, total: pending + completed }
 }
 
 export async function getTask(userId: string, id: string) {
