@@ -82,6 +82,7 @@ function App() {
   const [query, setQuery] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [title, setTitle] = useState('')
+  const [titleError, setTitleError] = useState('')
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState('Personal')
   const [dueDate, setDueDate] = useState('')
@@ -200,8 +201,10 @@ function App() {
     event.preventDefault()
     setError('')
 
+    setTitleError('')
+
     if (!title.trim()) {
-      setError('Enter a task title.')
+      setTitleError('Enter a task title.')
       return
     }
 
@@ -465,10 +468,19 @@ function App() {
                   required
                   maxLength={120}
                   value={title}
-                  onChange={(event) => setTitle(event.target.value)}
+                  onChange={(event) => {
+                    setTitle(event.target.value)
+                    setTitleError('')
+                  }}
                   placeholder="Task title"
                   aria-label="Task title"
+                  aria-invalid={Boolean(titleError)}
                 />
+                {titleError && (
+                  <span role="alert" style={{ color: '#b42318', fontSize: 12 }}>
+                    {titleError}
+                  </span>
+                )}
 
                 <textarea
                   maxLength={1000}

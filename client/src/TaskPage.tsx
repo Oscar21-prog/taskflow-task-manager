@@ -30,6 +30,10 @@ export default function TaskPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<{
+    title?: string
+    category?: string
+  }>({})
 
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -101,10 +105,14 @@ export default function TaskPage() {
     event.preventDefault()
     setError('')
 
-    if (!title.trim()) {
-      setError('Enter a task title.')
-      return
-    }
+    const validationErrors: { title?: string; category?: string } = {}
+
+    if (!title.trim()) validationErrors.title = 'Enter a task title.'
+    if (!category.trim()) validationErrors.category = 'Enter a category.'
+
+    setFieldErrors(validationErrors)
+
+    if (Object.keys(validationErrors).length > 0) return
 
     setSaving(true)
 
@@ -181,9 +189,21 @@ export default function TaskPage() {
                   required
                   maxLength={120}
                   value={title}
-                  onChange={(event) => setTitle(event.target.value)}
+                  onChange={(event) => {
+                    setTitle(event.target.value)
+                    setFieldErrors((current) => ({
+                      ...current,
+                      title: undefined,
+                    }))
+                  }}
                   style={inputStyle}
+                  aria-invalid={Boolean(fieldErrors.title)}
                 />
+                {fieldErrors.title && (
+                  <span role="alert" style={{ color: '#b42318', fontSize: 12 }}>
+                    {fieldErrors.title}
+                  </span>
+                )}
               </label>
 
               <label style={labelStyle}>
@@ -202,23 +222,21 @@ export default function TaskPage() {
                   required
                   maxLength={40}
                   value={category}
-                  onChange={(event) => setCategory(event.target.value)}
+                  onChange={(event) => {
+                    setCategory(event.target.value)
+                    setFieldErrors((current) => ({
+                      ...current,
+                      category: undefined,
+                    }))
+                  }}
                   style={inputStyle}
+                  aria-invalid={Boolean(fieldErrors.category)}
                 />
-              </label>
-
-              <label style={labelStyle}>
-                Status
-                <select
-                  value={status}
-                  onChange={(event) =>
-                    setStatus(event.target.value as Task['status'])
-                  }
-                  style={inputStyle}
-                >
-                  <option value="PENDING">Pending</option>
-                  <option value="COMPLETED">Completed</option>
-                </select>
+                {fieldErrors.category && (
+                  <span role="alert" style={{ color: '#b42318', fontSize: 12 }}>
+                    {fieldErrors.category}
+                  </span>
+                )}
               </label>
 
               <label style={labelStyle}>
