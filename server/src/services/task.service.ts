@@ -22,6 +22,24 @@ type ListTasksOptions = {
   order: Prisma.SortOrder
 }
 
+function withCategoryName<T extends { category: { name: string } }>(task: T) {
+  return { ...task, category: task.category.name }
+}
+
+function categoryForUser(userId: string, name: string) {
+  return {
+    connectOrCreate: {
+      where: {
+        userId_name: { userId, name },
+      },
+      create: {
+        name,
+        user: { connect: { id: userId } },
+      },
+    },
+  }
+}
+
 export async function listTasks(userId: string, options: ListTasksOptions) {
   const where: Prisma.TaskWhereInput = { userId }
 
@@ -40,34 +58,48 @@ export async function listTasks(userId: string, options: ListTasksOptions) {
     [options.sort]: options.order,
   }
 
-  const [items, total] = await Promise.all([
+  const [tasks, total] = await Promise.all([
     prisma.task.findMany({
       where,
       orderBy,
       skip: (options.page - 1) * options.limit,
       take: options.limit,
+      include: { category: true },
     }),
     prisma.task.count({ where }),
   ])
 
-  return { items, total, page: options.page, limit: options.limit }
+  return {
+    items: tasks.map(withCategoryName),
+    total,
+    page: options.page,
+    limit: options.limit,
+  }
 }
 
-export function getTask(userId: string, id: string) {
-  return prisma.task.findFirst({ where: { id, userId } })
+export async function getTask(userId: string, id: string) {
+  const task = await prisma.task.findFirst({
+    where: { id, userId },
+    include: { category: true },
+  })
+
+  return task ? withCategoryName(task) : null
 }
 
-export function createTask(userId: string, fields: TaskFields) {
-  return prisma.task.create({
+export async function createTask(userId: string, fields: TaskFields) {
+  const task = await prisma.task.create({
     data: {
       title: fields.title,
       description: fields.description ?? null,
-      category: fields.category ?? 'Personal',
+      category: categoryForUser(userId, fields.category ?? 'Personal'),
       status: fields.status ?? 'PENDING',
       dueDate: fields.dueDate ? new Date(fields.dueDate) : null,
-      userId,
+      user: { connect: { id: userId } },
     },
+    include: { category: true },
   })
+
+  return withCategoryName(task)
 }
 
 export async function updateTask(
@@ -83,13 +115,21 @@ export async function updateTask(
 
   if (fields.title !== undefined) data.title = fields.title
   if (fields.description !== undefined) data.description = fields.description
-  if (fields.category !== undefined) data.category = fields.category
+  if (fields.category !== undefined) {
+    data.category = categoryForUser(userId, fields.category)
+  }
   if (fields.status !== undefined) data.status = fields.status
   if (fields.dueDate !== undefined) {
     data.dueDate = fields.dueDate ? new Date(fields.dueDate) : null
   }
 
-  return prisma.task.update({ where: { id: existing.id }, data })
+  const task = await prisma.task.update({
+    where: { id: existing.id },
+    data,
+    include: { category: true },
+  })
+
+  return withCategoryName(task)
 }
 
 export async function deleteTask(userId: string, id: string) {

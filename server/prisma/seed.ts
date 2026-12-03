@@ -50,10 +50,40 @@ async function main() {
   ]
 
   for (const task of tasks) {
+    const category = await prisma.category.upsert({
+      where: {
+        userId_name: {
+          userId: user.id,
+          name: task.category,
+        },
+      },
+      update: {},
+      create: {
+        name: task.category,
+        userId: user.id,
+      },
+    })
+
+    const taskFields = {
+      id: task.id,
+      title: task.title,
+      description: task.description,
+      status: task.status,
+      dueDate: task.dueDate,
+    }
+
     await prisma.task.upsert({
       where: { id: task.id },
-      update: { ...task, userId: user.id },
-      create: { ...task, userId: user.id },
+      update: {
+        ...taskFields,
+        userId: user.id,
+        categoryId: category.id,
+      },
+      create: {
+        ...taskFields,
+        userId: user.id,
+        categoryId: category.id,
+      },
     })
   }
 

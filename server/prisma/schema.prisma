@@ -8,20 +8,35 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(cuid())
+  id           String     @id @default(cuid())
   name         String
-  email        String   @unique
+  email        String     @unique
   passwordHash String
   tasks        Task[]
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  categories   Category[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  name      String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tasks     Task[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, name])
+  @@index([userId])
 }
 
 model Task {
   id          String     @id @default(cuid())
   title       String
   description String?
-  category    String     @default("Personal")
+  categoryId  String
+  category    Category   @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   status      TaskStatus @default(PENDING)
   dueDate     DateTime?
   userId      String
@@ -31,6 +46,7 @@ model Task {
 
   @@index([userId, status])
   @@index([userId, createdAt])
+  @@index([categoryId])
 }
 
 enum TaskStatus {
