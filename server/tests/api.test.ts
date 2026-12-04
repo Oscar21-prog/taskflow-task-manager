@@ -15,6 +15,11 @@ test('health is public and task routes require a session', async () => {
     const healthResponse = await fetch(`${baseUrl}/api/health`)
     assert.equal(healthResponse.status, 200)
 
+    assert.equal(
+      healthResponse.headers.get('x-content-type-options'),
+      'nosniff',
+    )
+
     const health = (await healthResponse.json()) as { status: string }
     assert.equal(health.status, 'ok')
 
@@ -22,6 +27,21 @@ test('health is public and task routes require a session', async () => {
     assert.equal(tasksResponse.status, 401)
     const categoriesResponse = await fetch(`${baseUrl}/api/categories`)
     assert.equal(categoriesResponse.status, 401)
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const response = await fetch(`${baseUrl}/api/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      })
+      assert.equal(response.status, 400)
+    }
+
+    const limitedRegistration = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    })
+    assert.equal(limitedRegistration.status, 429)
   } finally {
     await new Promise<void>((resolve, reject) => {
       server.close((error) => {
