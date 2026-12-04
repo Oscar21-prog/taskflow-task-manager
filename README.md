@@ -221,16 +221,21 @@ npm run format
 
 Base URL: `http://localhost:3000`
 
-| Method | Endpoint             | Authentication | Success response                             |
-| ------ | -------------------- | -------------- | -------------------------------------------- |
-| GET    | `/api/health`        | No             | `200` with API status                        |
-| POST   | `/api/auth/register` | No             | `201` with the new user's public fields      |
-| —      | `/auth/*`            | No             | Auth.js sign-in, sign-out, and session flows |
-| GET    | `/api/items`         | Required       | `200` with `{ items, total, page, limit }`   |
-| GET    | `/api/items/:id`     | Required       | `200` with the task                          |
-| POST   | `/api/items`         | Required       | `201` with the created task                  |
-| PATCH  | `/api/items/:id`     | Required       | `200` with the updated task                  |
-| DELETE | `/api/items/:id`     | Required       | `204` with no response body                  |
+| Method | Endpoint              | Authentication | Success response                             |
+| ------ | --------------------- | -------------- | -------------------------------------------- |
+| GET    | `/api/health`         | No             | `200` with API status                        |
+| POST   | `/api/auth/register`  | No             | `201` with the new user's public fields      |
+| —      | `/auth/*`             | No             | Auth.js sign-in, sign-out, and session flows |
+| GET    | `/api/items`          | Required       | `200` with `{ items, total, page, limit }`   |
+| GET    | `/api/items/stats`    | Required       | `200` with `{ pending, completed, total }`   |
+| GET    | `/api/categories`     | Required       | `200` with `{ categories }`                  |
+| POST   | `/api/categories`     | Required       | `201` with the created category              |
+| PATCH  | `/api/categories/:id` | Required       | `200` with the updated category              |
+| DELETE | `/api/categories/:id` | Required       | `204` with no response body                  |
+| GET    | `/api/items/:id`      | Required       | `200` with the task                          |
+| POST   | `/api/items`          | Required       | `201` with the created task                  |
+| PATCH  | `/api/items/:id`      | Required       | `200` with the updated task                  |
+| DELETE | `/api/items/:id`      | Required       | `204` with no response body                  |
 
 ### Registration request
 
@@ -264,17 +269,29 @@ The `title` field is required and must contain 1–120 characters. `description`
 
 `PATCH /api/items/:id` accepts one or more of the same fields. Unknown fields and empty update bodies are rejected with `400 Bad Request`.
 
+### Category request bodies
+
+`POST /api/categories` and `PATCH /api/categories/:id` accept:
+
+```json
+{
+  "name": "Studies"
+}
+```
+
+The name is required and must contain 1–40 characters after trimming. Category names are unique per user. Deleting a category that still has tasks returns 409 Conflict.
+
 ### Errors
 
 Task routes only access tasks owned by the signed-in user.
 
-| Status | When                                       |
-| ------ | ------------------------------------------ |
-| `400`  | Invalid registration or task request body  |
-| `401`  | Request without a valid session            |
-| `404`  | Task is missing or belongs to another user |
-| `409`  | Registering an email that already exists   |
-| `500`  | Unexpected server error                    |
+| Status | When                                                   |
+| ------ | ------------------------------------------------------ |
+| `400`  | Invalid registration, task, or category request body   |
+| `401`  | Request without a valid session                        |
+| `404`  | Task or category is missing or belongs to another user |
+| `409`  | Duplicate email or category; category still has tasks  |
+| `500`  | Unexpected server error                                |
 
 Validation errors return an `error` message and a Zod `details` object:
 
@@ -296,14 +313,15 @@ Registration validation uses `Invalid registration data`. Malformed JSON returns
 
 `GET /api/items` supports:
 
-| Parameter | Default          | Behavior                                                                        |
-| --------- | ---------------- | ------------------------------------------------------------------------------- |
-| `search`  | Empty            | Case-insensitive match against title and description                            |
-| `status`  | No status filter | `PENDING` or `COMPLETED`; other values are ignored                              |
-| `sort`    | `createdAt`      | `createdAt`, `updatedAt`, `title`, or `dueDate`; unknown values use `createdAt` |
-| `order`   | `desc`           | `asc` or `desc`; values other than `asc` use `desc`                             |
-| `page`    | `1`              | Page number; values below 1 are clamped to 1                                    |
-| `limit`   | `20`             | Results per page, clamped between 1 and 50                                      |
+| Parameter  | Default            | Behavior                                                                        |
+| ---------- | ------------------ | ------------------------------------------------------------------------------- |
+| `search`   | Empty              | Case-insensitive match against title and description                            |
+| `status`   | No status filter   | `PENDING` or `COMPLETED`; other values are ignored                              |
+| `category` | No category filter | Exact category name; only the signed-in user's tasks are returned               |
+| `sort`     | `createdAt`        | `createdAt`, `updatedAt`, `title`, or `dueDate`; unknown values use `createdAt` |
+| `order`    | `desc`             | `asc` or `desc`; values other than `asc` use `desc`                             |
+| `page`     | `1`                | Page number; values below 1 are clamped to 1                                    |
+| `limit`    | `20`               | Results per page, clamped between 1 and 50                                      |
 
 Example:
 
