@@ -301,13 +301,16 @@ The name is required and must contain 1–40 characters after trimming. Category
 
 Task routes only access tasks owned by the signed-in user.
 
-| Status | When                                                   |
-| ------ | ------------------------------------------------------ |
-| `400`  | Invalid registration, task, or category request body   |
-| `401`  | Request without a valid session                        |
-| `404`  | Task or category is missing or belongs to another user |
-| `409`  | Duplicate email or category; category still has tasks  |
-| `500`  | Unexpected server error                                |
+| Status | When                                                        |
+| ------ | ----------------------------------------------------------- |
+| `400`  | Invalid registration, task, or category request body        |
+| `401`  | Request without a valid session                             |
+| `404`  | Task or category is missing or belongs to another user      |
+| `409`  | Duplicate email or category; category still has tasks       |
+| `429`  | Too many sign-in attempts or registrations from the same IP |
+| `500`  | Unexpected server error                                     |
+
+Sign-in is limited to 10 attempts per IP address per 15 minutes. Registration is limited to 5 attempts per IP address per hour.
 
 Validation errors return an `error` message and a Zod `details` object:
 
