@@ -84,6 +84,7 @@ function getDueDateClass(value: string | null) {
 
   const date = parseDueDate(value)
   const today = new Date()
+
   today.setHours(0, 0, 0, 0)
 
   if (date < today) return 'due-overdue'
@@ -139,6 +140,10 @@ function App() {
     'loading' | 'authenticated' | 'anonymous'
   >('loading')
   const [userName, setUserName] = useState('User')
+  const hour = new Date().getHours()
+  const greeting =
+    hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
+  const avatarInitial = userName.trim().charAt(0).toUpperCase() || 'U'
 
   const remaining = taskStats.pending
   const completed = taskStats.completed
@@ -476,7 +481,7 @@ function App() {
         </div>
 
         <div className="profile">
-          <span className="profile-avatar">O</span>
+          <span className="profile-avatar">{avatarInitial}</span>
           <span className="profile-info">
             <strong>{userName}</strong>
             <small>Taskflow account</small>
@@ -519,7 +524,7 @@ function App() {
                 {todayLabel}
               </div>
               <h1>
-                Good morning, {userName} <span>☀️</span>
+                {greeting}, {userName} <span>☀️</span>
               </h1>
               <p className="welcome-subtitle">
                 One step at a time. You’ve got this today.
