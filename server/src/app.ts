@@ -12,7 +12,6 @@ const clientUrl = process.env.CLIENT_URL ?? 'http://localhost:5173'
 export const app = express()
 
 app.use(cors({ origin: clientUrl, credentials: true }))
-app.set('trust proxy', true)
 
 // Mount Auth.js before the JSON body parser.
 app.use('/auth/*', ExpressAuth(authConfig))
