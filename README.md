@@ -88,6 +88,22 @@ Taskflow is a full-stack task manager. Users can register with an email and pass
 
 Run these commands from the project root. PostgreSQL must be running first.
 
+### Optional: PostgreSQL with Docker Compose
+
+Instead of installing PostgreSQL in WSL, start the project database with:
+
+```bash
+docker compose up -d db
+```
+
+For this option, set `DATABASE_URL` in `.env` to:
+
+```env
+DATABASE_URL="postgresql://postgres:password@localhost:5433/task_manager?schema=public"
+```
+
+The Compose database uses local development credentials and port `5433`, so it can run alongside PostgreSQL on port `5432`. Stop the container with `docker compose down`; the named volume keeps its data.
+
 If PostgreSQL is not installed yet, install and start it in WSL:
 
 ```bash
