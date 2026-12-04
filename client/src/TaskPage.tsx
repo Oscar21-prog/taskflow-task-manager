@@ -31,6 +31,7 @@ export default function TaskPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const isEditing = location.pathname.endsWith('/edit')
+  const isCreating = location.pathname === '/tasks/new'
 
   const [task, setTask] = useState<Task | null>(null)
   const [authStatus, setAuthStatus] = useState<
@@ -81,7 +82,22 @@ export default function TaskPage() {
         }
 
         if (!active) return
-        setCategories(categoriesResult.categories)
+        const availableCategories = categoriesResult.categories as Category[]
+        setCategories(availableCategories)
+
+        if (isCreating) {
+          setTitle('')
+          setDescription('')
+          setCategory(
+            availableCategories.find((item) => item.name === 'Personal')
+              ?.name ??
+              categoriesResult.categories[0]?.name ??
+              'Personal',
+          )
+          setStatus('PENDING')
+          setDueDate('')
+          return
+        }
 
         if (!id) throw new Error('Task ID is missing')
 
@@ -121,7 +137,7 @@ export default function TaskPage() {
     return () => {
       active = false
     }
-  }, [id])
+  }, [id, isCreating])
 
   async function saveTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -139,18 +155,21 @@ export default function TaskPage() {
     setSaving(true)
 
     try {
-      const response = await fetch(`${API_URL}/api/items/${id}`, {
-        method: 'PATCH',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: title.trim(),
-          description: description.trim() || null,
-          category: category.trim(),
-          status,
-          dueDate: dueDate || null,
-        }),
-      })
+      const response = await fetch(
+        isCreating ? `${API_URL}/api/items` : `${API_URL}/api/items/${id}`,
+        {
+          method: isCreating ? 'POST' : 'PATCH',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: title.trim(),
+            description: description.trim() || null,
+            category: category.trim(),
+            status,
+            dueDate: dueDate || null,
+          }),
+        },
+      )
       const result = await response.json()
 
       if (!response.ok) {
@@ -166,8 +185,9 @@ export default function TaskPage() {
         return
       }
 
-      setTask(result as Task)
-      navigate(`/tasks/${id}`)
+      const savedTask = result as Task
+      setTask(savedTask)
+      navigate(isCreating ? `/tasks/${savedTask.id}` : `/tasks/${id}`)
     } catch (requestError) {
       setError(
         requestError instanceof Error
@@ -190,7 +210,7 @@ export default function TaskPage() {
     )
   }
 
-  if (!task) {
+  if (!task && !isCreating) {
     return (
       <main style={pageStyle}>
         <p role="alert">{error || 'Task not found.'}</p>
@@ -204,9 +224,9 @@ export default function TaskPage() {
       <section style={cardStyle}>
         <Link to="/">← Back to tasks</Link>
 
-        {isEditing ? (
+        {isEditing || isCreating ? (
           <>
-            <h1>Edit task</h1>
+            <h1>{isCreating ? 'Create task' : 'Edit task'}</h1>
             {error && (
               <p role="alert" style={{ color: '#b42318' }}>
                 {error}
@@ -262,6 +282,9 @@ export default function TaskPage() {
                   style={inputStyle}
                   aria-invalid={Boolean(fieldErrors.category)}
                 >
+                  {!categories.some((item) => item.name === category) && (
+                    <option value={category}>{category}</option>
+                  )}
                   {categories.map((item) => (
                     <option key={item.id} value={item.name}>
                       {item.name}
@@ -304,11 +327,15 @@ export default function TaskPage() {
                 type="submit"
                 disabled={saving}
               >
-                {saving ? 'Saving...' : 'Save changes'}
+                {saving
+                  ? 'Saving...'
+                  : isCreating
+                    ? 'Creating task...'
+                    : 'Save changes'}
               </button>
             </form>
           </>
-        ) : (
+        ) : task ? (
           <>
             <h1>{task.title}</h1>
             <p>{task.description || 'No description'}</p>
@@ -337,7 +364,7 @@ export default function TaskPage() {
               Edit task
             </Link>
           </>
-        )}
+        ) : null}
       </section>
     </main>
   )

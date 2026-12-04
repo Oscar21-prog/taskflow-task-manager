@@ -531,13 +531,10 @@ function App() {
               </p>
             </div>
 
-            <button
-              className="primary-button"
-              onClick={() => setShowForm((open) => !open)}
-            >
+            <Link className="primary-button" to="/tasks/new">
               <Plus size={18} />
               New task
-            </button>
+            </Link>
           </section>
 
           <section className="summary-grid">

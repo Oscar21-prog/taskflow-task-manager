@@ -229,6 +229,7 @@ npm run format
 | Route             | Page                                 |
 | ----------------- | ------------------------------------ |
 | `/`               | Task list and task creation form     |
+| `/tasks/new`      | Create task form                     |
 | `/login`          | Registration and sign-in entry point |
 | `/tasks/:id`      | Task details                         |
 | `/tasks/:id/edit` | Edit task form                       |
