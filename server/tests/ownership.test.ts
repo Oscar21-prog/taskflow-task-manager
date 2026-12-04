@@ -112,6 +112,52 @@ test('users cannot read, edit, or delete another user’s task', async () => {
     const ownerCookie = await signIn(baseUrl, ownerEmail, password)
     const otherCookie = await signIn(baseUrl, otherEmail, password)
 
+    const categoryName = `Test ${suffix.slice(0, 20)}`
+    const categoryResponse = await fetch(`${baseUrl}/api/categories`, {
+      method: 'POST',
+      headers: {
+        Cookie: ownerCookie,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ name: categoryName }),
+    })
+
+    assert.equal(categoryResponse.status, 201)
+    const { category } = (await categoryResponse.json()) as {
+      category: { id: string; name: string }
+    }
+    assert.equal(category.name, categoryName)
+
+    const duplicateResponse = await fetch(`${baseUrl}/api/categories`, {
+      method: 'POST',
+      headers: {
+        Cookie: ownerCookie,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ name: categoryName }),
+    })
+    assert.equal(duplicateResponse.status, 409)
+
+    const ownerCategoriesResponse = await fetch(`${baseUrl}/api/categories`, {
+      headers: { Cookie: ownerCookie },
+    })
+    const ownerCategories = (await ownerCategoriesResponse.json()) as {
+      categories: { id: string; name: string }[]
+    }
+    assert.ok(
+      ownerCategories.categories.some((item) => item.id === category.id),
+    )
+
+    const otherCategoriesResponse = await fetch(`${baseUrl}/api/categories`, {
+      headers: { Cookie: otherCookie },
+    })
+    const otherCategories = (await otherCategoriesResponse.json()) as {
+      categories: { id: string; name: string }[]
+    }
+    assert.ok(
+      !otherCategories.categories.some((item) => item.id === category.id),
+    )
+
     const createResponse = await fetch(`${baseUrl}/api/items`, {
       method: 'POST',
       headers: {
@@ -120,12 +166,33 @@ test('users cannot read, edit, or delete another user’s task', async () => {
       },
       body: JSON.stringify({
         title: 'Temporary ownership test',
-        category: 'Test',
+        category: categoryName,
       }),
     })
 
     assert.equal(createResponse.status, 201)
     const task = (await createResponse.json()) as { id: string }
+    const ownerFilteredResponse = await fetch(
+      `${baseUrl}/api/items?category=${encodeURIComponent(categoryName)}`,
+      { headers: { Cookie: ownerCookie } },
+    )
+    const ownerFilteredTasks = (await ownerFilteredResponse.json()) as {
+      items: { id: string }[]
+      total: number
+    }
+    assert.equal(ownerFilteredResponse.status, 200)
+    assert.equal(ownerFilteredTasks.total, 1)
+    assert.equal(ownerFilteredTasks.items[0]?.id, task.id)
+
+    const otherFilteredResponse = await fetch(
+      `${baseUrl}/api/items?category=${encodeURIComponent(categoryName)}`,
+      { headers: { Cookie: otherCookie } },
+    )
+    const otherFilteredTasks = (await otherFilteredResponse.json()) as {
+      total: number
+    }
+    assert.equal(otherFilteredResponse.status, 200)
+    assert.equal(otherFilteredTasks.total, 0)
 
     const otherHeaders = {
       Cookie: otherCookie,
@@ -170,6 +237,76 @@ test('users cannot read, edit, or delete another user’s task', async () => {
       ).status,
       200,
     )
+
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/api/categories/${category.id}`, {
+          method: 'PATCH',
+          headers: otherHeaders,
+          body: JSON.stringify({ name: 'Unauthorized category edit' }),
+        })
+      ).status,
+      404,
+    )
+
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/api/categories/${category.id}`, {
+          method: 'DELETE',
+          headers: otherHeaders,
+        })
+      ).status,
+      404,
+    )
+
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/api/categories/${category.id}`, {
+          method: 'DELETE',
+          headers: { Cookie: ownerCookie },
+        })
+      ).status,
+      409,
+    )
+
+    const renamedCategoryName = `${categoryName} renamed`
+    const renameResponse = await fetch(
+      `${baseUrl}/api/categories/${category.id}`,
+      {
+        method: 'PATCH',
+        headers: {
+          Cookie: ownerCookie,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ name: renamedCategoryName }),
+      },
+    )
+    assert.equal(renameResponse.status, 200)
+
+    const disposableName = `Delete ${suffix.slice(0, 20)}`
+    const disposableResponse = await fetch(`${baseUrl}/api/categories`, {
+      method: 'POST',
+      headers: {
+        Cookie: ownerCookie,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ name: disposableName }),
+    })
+    assert.equal(disposableResponse.status, 201)
+
+    const { category: disposableCategory } =
+      (await disposableResponse.json()) as {
+        category: { id: string }
+      }
+
+    const deleteResponse = await fetch(
+      `${baseUrl}/api/categories/${disposableCategory.id}`,
+      {
+        method: 'DELETE',
+        headers: { Cookie: ownerCookie },
+      },
+    )
+    assert.equal(deleteResponse.status, 204)
   } finally {
     await new Promise<void>((resolve, reject) => {
       server.close((error) => {

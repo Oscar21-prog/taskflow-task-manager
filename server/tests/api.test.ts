@@ -20,6 +20,8 @@ test('health is public and task routes require a session', async () => {
 
     const tasksResponse = await fetch(`${baseUrl}/api/items`)
     assert.equal(tasksResponse.status, 401)
+    const categoriesResponse = await fetch(`${baseUrl}/api/categories`)
+    assert.equal(categoriesResponse.status, 401)
   } finally {
     await new Promise<void>((resolve, reject) => {
       server.close((error) => {
