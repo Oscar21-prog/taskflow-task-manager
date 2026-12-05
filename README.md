@@ -212,6 +212,14 @@ npm test
 
 The suite checks request validation, the public health endpoint, authentication requirements, and task ownership. The ownership test creates temporary accounts and a task, then removes them.
 
+Run the browser smoke test. Install Chromium once with `npx playwright install chromium`, then run:
+
+```bash
+npm run test:ui
+```
+
+It checks that an unknown frontend route displays the not-found page and a link back to the task list.
+
 Check formatting with Prettier:
 
 ```bash

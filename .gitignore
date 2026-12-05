@@ -6,3 +6,6 @@ dist/
 *:Zone.Identifier
 
 .env.test
+
+test-results/
+playwright-report/
