@@ -1026,3 +1026,25 @@ input:focus-visible {
   align-items: center;
   gap: 10px;
 }
+
+.delete-detail-button {
+  display: inline-flex;
+  margin: 12px 0 0 8px;
+  padding: 10px 14px;
+  border: 1px solid #f0d7d9;
+  border-radius: 8px;
+  background: #fff;
+  color: #b42318;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.delete-detail-button:hover {
+  background: #fff5f5;
+}
+
+.delete-detail-button:focus-visible {
+  outline: 3px solid #b9aaf8;
+  outline-offset: 2px;
+}

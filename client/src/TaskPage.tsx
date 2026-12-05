@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { API_URL } from './api'
 import {
   Link,
@@ -34,6 +34,7 @@ export default function TaskPage() {
   const isCreating = location.pathname === '/tasks/new'
 
   const [task, setTask] = useState<Task | null>(null)
+  const deleteDialogRef = useRef<HTMLDialogElement>(null)
   const [authStatus, setAuthStatus] = useState<
     'loading' | 'authenticated' | 'anonymous'
   >('loading')
@@ -138,6 +139,31 @@ export default function TaskPage() {
       active = false
     }
   }, [id, isCreating])
+
+  async function deleteTask() {
+    if (!task) return
+    setError('')
+
+    try {
+      const response = await fetch(`${API_URL}/api/items/${task.id}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      })
+
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}))
+        throw new Error(result.error ?? 'Could not delete task')
+      }
+
+      navigate('/')
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Could not delete task',
+      )
+    }
+  }
 
   async function saveTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -363,6 +389,44 @@ export default function TaskPage() {
             >
               Edit task
             </Link>
+            <button
+              className="delete-detail-button"
+              type="button"
+              onClick={() => deleteDialogRef.current?.showModal()}
+            >
+              Delete task
+            </button>
+
+            <dialog
+              ref={deleteDialogRef}
+              className="task-confirm-dialog"
+              aria-labelledby="detail-delete-title"
+              aria-describedby="detail-delete-description"
+            >
+              <h2 id="detail-delete-title">Delete task?</h2>
+              <p id="detail-delete-description">
+                Delete “{task.title}”? This action cannot be undone.
+              </p>
+              <div className="dialog-actions">
+                <button
+                  className="cancel-button"
+                  type="button"
+                  onClick={() => deleteDialogRef.current?.close()}
+                >
+                  Cancel
+                </button>
+                <button
+                  className="primary-button"
+                  type="button"
+                  onClick={() => {
+                    deleteDialogRef.current?.close()
+                    void deleteTask()
+                  }}
+                >
+                  Delete task
+                </button>
+              </div>
+            </dialog>
           </>
         ) : null}
       </section>
