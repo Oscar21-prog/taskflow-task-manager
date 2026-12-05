@@ -172,6 +172,68 @@ test('users cannot read, edit, or delete another user’s task', async () => {
 
     assert.equal(createResponse.status, 201)
     const task = (await createResponse.json()) as { id: string }
+    async function createOwnerTask(title: string) {
+      const response = await fetch(`${baseUrl}/api/items`, {
+        method: 'POST',
+        headers: {
+          Cookie: ownerCookie,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ title, category: 'Personal' }),
+      })
+
+      assert.equal(response.status, 201)
+      return (await response.json()) as { id: string }
+    }
+
+    await createOwnerTask(`Alpha ${suffix.slice(0, 8)}`)
+    const taskToSearch = await createOwnerTask(
+      `UniqueNeedle-${suffix.slice(0, 8)}`,
+    )
+    const searchResponse = await fetch(
+      `${baseUrl}/api/items?search=UniqueNeedle`,
+      { headers: { Cookie: ownerCookie } },
+    )
+    const searchResult = (await searchResponse.json()) as {
+      items: { id: string }[]
+      total: number
+    }
+    assert.equal(searchResponse.status, 200)
+    assert.equal(searchResult.total, 1)
+    assert.equal(searchResult.items[0]?.id, taskToSearch.id)
+    const paginationQuery = 'limit=2&sort=title&order=asc'
+    const pageOneResponse = await fetch(
+      `${baseUrl}/api/items?page=1&${paginationQuery}`,
+      { headers: { Cookie: ownerCookie } },
+    )
+    const pageTwoResponse = await fetch(
+      `${baseUrl}/api/items?page=2&${paginationQuery}`,
+      { headers: { Cookie: ownerCookie } },
+    )
+    const pageOne = (await pageOneResponse.json()) as {
+      items: { id: string }[]
+      total: number
+      page: number
+    }
+    const pageTwo = (await pageTwoResponse.json()) as {
+      items: { id: string }[]
+      total: number
+      page: number
+    }
+
+    assert.equal(pageOneResponse.status, 200)
+    assert.equal(pageTwoResponse.status, 200)
+    assert.equal(pageOne.total, 3)
+    assert.equal(pageTwo.total, 3)
+    assert.equal(pageOne.page, 1)
+    assert.equal(pageTwo.page, 2)
+    assert.equal(pageOne.items.length, 2)
+    assert.equal(pageTwo.items.length, 1)
+
+    const paginatedIds = [...pageOne.items, ...pageTwo.items].map(
+      (item) => item.id,
+    )
+    assert.equal(new Set(paginatedIds).size, 3)
     const ownerFilteredResponse = await fetch(
       `${baseUrl}/api/items?category=${encodeURIComponent(categoryName)}`,
       { headers: { Cookie: ownerCookie } },
