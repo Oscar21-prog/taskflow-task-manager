@@ -237,6 +237,7 @@ npm run format
 ## API
 
 Base URL: `http://localhost:3000`
+The OpenAPI 3.0 specification is available in [`openapi.yaml`](./openapi.yaml).
 
 | Method | Endpoint              | Authentication | Success response                             |
 | ------ | --------------------- | -------------- | -------------------------------------------- |
