@@ -994,3 +994,35 @@ input:focus-visible {
 .due-label.due-overdue svg {
   color: #b42318;
 }
+
+.task-confirm-dialog {
+  width: min(440px, calc(100vw - 32px));
+  border: 1px solid #edecf3;
+  border-radius: 16px;
+  padding: 24px;
+  color: #29283f;
+  box-shadow: 0 20px 60px #30285c26;
+}
+
+.task-confirm-dialog::backdrop {
+  background: rgb(41 40 63 / 38%);
+  backdrop-filter: blur(2px);
+}
+
+.task-confirm-dialog h2 {
+  margin: 0 0 12px;
+  font-size: 20px;
+}
+
+.task-confirm-dialog p {
+  margin: 0 0 22px;
+  color: #777588;
+  line-height: 1.5;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+}

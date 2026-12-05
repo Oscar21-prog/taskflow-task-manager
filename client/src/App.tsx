@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { API_URL } from './api'
 import {
   CalendarDays,
@@ -111,6 +111,8 @@ function formatDueDate(value: string | null) {
 
 function App() {
   const [tasks, setTasks] = useState<Task[]>([])
+  const [taskToDelete, setTaskToDelete] = useState<Task | null>(null)
+  const deleteDialogRef = useRef<HTMLDialogElement>(null)
   const [filter, setFilter] = useState('All')
   const [categoryFilter, setCategoryFilter] = useState('')
   const [query, setQuery] = useState('')
@@ -395,8 +397,12 @@ function App() {
     }
   }
 
+  function requestDelete(task: Task) {
+    setTaskToDelete(task)
+    deleteDialogRef.current?.showModal()
+  }
+
   async function deleteTask(id: string) {
-    if (!window.confirm('Are you sure you want to delete this task?')) return
     setError('')
 
     try {
@@ -809,7 +815,7 @@ function App() {
                     <button
                       className="delete-task"
                       aria-label="Delete task"
-                      onClick={() => void deleteTask(task.id)}
+                      onClick={() => requestDelete(task)}
                     >
                       <Trash2 size={16} />
                     </button>
@@ -877,6 +883,42 @@ function App() {
           </footer>
         </div>
       </main>
+      <dialog
+        ref={deleteDialogRef}
+        className="task-confirm-dialog"
+        aria-labelledby="delete-task-title"
+        aria-describedby="delete-task-description"
+        onCancel={() => setTaskToDelete(null)}
+      >
+        <h2 id="delete-task-title">Delete task?</h2>
+        <p id="delete-task-description">
+          Delete “{taskToDelete?.title}”? This action cannot be undone.
+        </p>
+        <div className="dialog-actions">
+          <button
+            className="cancel-button"
+            type="button"
+            onClick={() => {
+              deleteDialogRef.current?.close()
+              setTaskToDelete(null)
+            }}
+          >
+            Cancel
+          </button>
+          <button
+            className="primary-button"
+            type="button"
+            onClick={() => {
+              const taskId = taskToDelete?.id
+              deleteDialogRef.current?.close()
+              setTaskToDelete(null)
+              if (taskId) void deleteTask(taskId)
+            }}
+          >
+            Delete task
+          </button>
+        </div>
+      </dialog>
     </div>
   )
 }
