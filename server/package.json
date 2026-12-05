@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "DOTENV_CONFIG_PATH=../.env NODE_OPTIONS=--experimental-global-webcrypto tsx watch src/index.ts",
     "build": "tsc",
-    "test": "DOTENV_CONFIG_PATH=../.env.test tsx --test tests/*.test.ts"
+    "test": "DOTENV_CONFIG_PATH=../.env.test tsx --test tests/*.test.ts",
+    "start": "node dist/index.js"
   },
   "dependencies": {
     "@auth/express": "^0.12.3",

@@ -1,3 +1,5 @@
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import cors from 'cors'
 import express from 'express'
 import { ExpressAuth } from '@auth/express'
@@ -10,6 +12,10 @@ import helmet from 'helmet'
 import { rateLimit } from 'express-rate-limit'
 
 const clientUrl = process.env.CLIENT_URL ?? 'http://localhost:5173'
+
+const clientDistPath = fileURLToPath(
+  new URL('../../client/dist', import.meta.url),
+)
 
 const signInLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -56,5 +62,12 @@ app.use('/api/categories', categoryRouter)
 app.use('/api', (_request, response) => {
   response.status(404).json({ error: 'API route not found' })
 })
+
+if (process.env.NODE_ENV === 'production') {
+  app.use(express.static(clientDistPath))
+  app.get('*', (_request, response) => {
+    response.sendFile(join(clientDistPath, 'index.html'))
+  })
+}
 
 app.use(errorHandler)

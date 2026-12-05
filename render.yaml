@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: taskflow-app
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npx prisma migrate deploy --schema server/prisma/schema.prisma && npm run build
+    startCommand: npm run start --workspace server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: '24.22.1'
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: CLIENT_URL
+        fromService:
+          type: web
+          name: taskflow-app
+          envVarKey: RENDER_EXTERNAL_URL
