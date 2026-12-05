@@ -123,6 +123,9 @@ function App() {
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState('Personal')
   const [categories, setCategories] = useState<Category[]>([])
+  const [categoryDrafts, setCategoryDrafts] = useState<Record<string, string>>(
+    {},
+  )
   const [newCategoryName, setNewCategoryName] = useState('')
   const [dueDate, setDueDate] = useState('')
   const [mobileNav, setMobileNav] = useState(false)
@@ -372,6 +375,83 @@ function App() {
         requestError instanceof Error
           ? requestError.message
           : 'Could not create category',
+      )
+    }
+  }
+
+  async function renameCategory(id: string) {
+    const name = (categoryDrafts[id] ?? '').trim()
+    if (!name) return
+
+    setError('')
+
+    const previousName = categories.find((item) => item.id === id)?.name
+
+    try {
+      const result = await apiRequest<{ category: Category }>(
+        `/api/categories/${id}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ name }),
+        },
+      )
+
+      setCategories((current) =>
+        current.map((item) => (item.id === id ? result.category : item)),
+      )
+      setCategoryDrafts((current) => ({
+        ...current,
+        [id]: result.category.name,
+      }))
+
+      if (categoryFilter === previousName) {
+        setCategoryFilter(result.category.name)
+      }
+      if (category === previousName) {
+        setCategory(result.category.name)
+      }
+
+      setRefreshKey((current) => current + 1)
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Could not rename category',
+      )
+    }
+  }
+
+  async function deleteCategory(id: string) {
+    setError('')
+
+    const categoryToDelete = categories.find((item) => item.id === id)
+    if (!categoryToDelete) return
+
+    try {
+      await apiRequest<void>(`/api/categories/${id}`, {
+        method: 'DELETE',
+      })
+
+      setCategories((current) => current.filter((item) => item.id !== id))
+      setCategoryDrafts((current) => {
+        const next = { ...current }
+        delete next[id]
+        return next
+      })
+
+      if (categoryFilter === categoryToDelete.name) {
+        setCategoryFilter('')
+      }
+      if (category === categoryToDelete.name) {
+        setCategory('Personal')
+      }
+
+      setRefreshKey((current) => current + 1)
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Could not delete category',
       )
     }
   }
@@ -750,6 +830,45 @@ function App() {
                 </button>
               </div>
             </div>
+
+            <details className="category-manager">
+              <summary>Manage categories</summary>
+              <div className="category-manager-list">
+                {categories.map((item) => (
+                  <div className="category-manager-row" key={item.id}>
+                    <input
+                      maxLength={40}
+                      value={categoryDrafts[item.id] ?? item.name}
+                      onChange={(event) =>
+                        setCategoryDrafts((current) => ({
+                          ...current,
+                          [item.id]: event.target.value,
+                        }))
+                      }
+                      aria-label={`Name for ${item.name}`}
+                    />
+                    <button
+                      className="cancel-button"
+                      type="button"
+                      onClick={() => void renameCategory(item.id)}
+                    >
+                      Rename
+                    </button>
+                    <button
+                      className="cancel-button"
+                      type="button"
+                      onClick={() => {
+                        if (window.confirm(`Delete category "${item.name}"?`)) {
+                          void deleteCategory(item.id)
+                        }
+                      }}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </details>
 
             {error && (
               <p role="alert" style={{ color: '#b42318', fontSize: 12 }}>

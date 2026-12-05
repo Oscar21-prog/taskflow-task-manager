@@ -1048,3 +1048,52 @@ input:focus-visible {
   outline: 3px solid #b9aaf8;
   outline-offset: 2px;
 }
+
+.category-manager {
+  margin: 12px 0 16px;
+  padding: 12px 14px;
+  border: 1px solid #edecf3;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.category-manager summary {
+  color: #6650d8;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.category-manager-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.category-manager-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.category-manager-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid #d8d6e1;
+  border-radius: 8px;
+}
+
+.category-manager-row button {
+  flex-shrink: 0;
+}
+
+@media (max-width: 560px) {
+  .category-manager-row {
+    flex-wrap: wrap;
+  }
+
+  .category-manager-row input {
+    flex-basis: 100%;
+  }
+}
