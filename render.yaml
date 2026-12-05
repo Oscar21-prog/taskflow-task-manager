@@ -3,7 +3,8 @@ services:
     name: taskflow-app
     runtime: node
     plan: free
-    buildCommand: npm ci --include=dev && npx prisma generate --schema server/prisma/schema.prisma && npx prisma migrate deploy --schema server/prisma/schema.prisma && npm run build    startCommand: npm run start --workspace server
+    buildCommand: "npm ci --include=dev && npx prisma generate --schema server/prisma/schema.prisma && npx prisma migrate deploy --schema server/prisma/schema.prisma && npm run build"
+    startCommand: "npm run start --workspace server"
     healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
